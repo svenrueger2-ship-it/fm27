@@ -130,32 +130,47 @@ export class App {
     const offers = w.transfer?.offers?.length || 0;
     const inbox = openInbox(w).length;
     const md = Math.min(w.week + 1, league.fixtures.length);
-    r.innerHTML = `
-      <div class="shell">
-        <header class="topbar">
+    // v8.0 performance: the frame (top bar + nav bar) stays in place – only the parts whose content changed are
+    // redrawn, the screen itself goes into a fresh <main>. Before, every click rebuilt the whole shell.
+    const topHtml = `<header class="topbar">
           <div class="brand"><span class="logo">FM<b>2027</b><small class="by">© BAKUSA</small></span></div>
           <div class="club-chip">${crest(club, 30)}<div><strong>${isHot(w) ? `<span class="hot-chip">👤 ${esc(humanName(w, w.hot.active))}</span> ` : ''}${esc(club.name)}</strong><small>${esc(league.name)} · ${isUserSeasonOver(w) ? 'Saisonende' : `Spieltag ${md}`} · <button class="linkish date-chip" id="top-date">📅 ${esc(fmtDate(dateOf(w)))}</button></small></div></div>
           <button class="top-search" id="top-search">${icon('search', 16)}<span>Suchen …</span><kbd>Strg K</kbd></button>
           <div class="top-stats"><span class="win ${win.open ? 'open' : ''}">${win.open ? `🔓 Transferfenster · noch ${win.closesIn} Wo.` : '🔒 Transferfenster zu'}</span><span>Kontostand <b>${money(club.budget)}</b></span>${club.transferBudget != null ? `<span>Transferbudget <b>${money(Math.max(0, Math.min(club.budget, club.transferBudget)))}</b></span>` : ''}<button class="btn primary sm" id="top-next">${isUserSeasonOver(w) && !isMatchToday(w) ? 'Saison abschließen' : isMatchToday(w) ? 'Zum Spieltag ▶' : 'Weiter ▶'}</button></div>
-        </header>
-        ${navHtml(parentNav(this.screen), { transfers: offers, kabine: (w.clubs[w.userClubId]?.kabine?.conflicts?.some((c) => !c.done) || w.clubs[w.userClubId]?.kabine?.council) ? '!' : 0, profile: openTasks(w) + (w.mgr?.points || 0) + (w.career?.offers?.length || 0) + (w.career?.natOffer ? 1 : 0), staff: inbox, squad: (w.clubs[w.userClubId]?.kabine?.conflicts?.some((c) => !c.done) || w.clubs[w.userClubId]?.kabine?.council) ? '!' : 0, league: w.tourney && !w.tourney.done ? '!' : 0, finance: (w.fans?.demand ? 1 : 0) + (w.politics?.candidates && w.politics.endorse == null ? 1 : 0) || 0 }, this.settings.navPinned, w.mgr?.level || 1)}
-        <main class="content" id="content"></main>
-      </div>`;
-    r.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.nav)));
-    r.querySelector('#rail-pin')?.addEventListener('click', () => { this.settings.navPinned = !this.settings.navPinned; saveSettings(this.settings); this.render(); });
-    r.querySelector('#top-search')?.addEventListener('click', () => openPalette(this));
-    r.querySelector('#top-date')?.addEventListener('click', () => this.go('calendar'));
+        </header>`;
+    const navStr = navHtml(null, { transfers: offers, kabine: (w.clubs[w.userClubId]?.kabine?.conflicts?.some((c) => !c.done) || w.clubs[w.userClubId]?.kabine?.council) ? '!' : 0, profile: openTasks(w) + (w.mgr?.points || 0) + (w.career?.offers?.length || 0) + (w.career?.natOffer ? 1 : 0), staff: inbox, squad: (w.clubs[w.userClubId]?.kabine?.conflicts?.some((c) => !c.done) || w.clubs[w.userClubId]?.kabine?.council) ? '!' : 0, league: w.tourney && !w.tourney.done ? '!' : 0, finance: (w.fans?.demand ? 1 : 0) + (w.politics?.candidates && w.politics.endorse == null ? 1 : 0) || 0 }, this.settings.navPinned, w.mgr?.level || 1);
+    const shell = r.firstElementChild;
+    const bindTop = () => {
+      r.querySelectorAll('.topbar [data-nav]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.nav)));
+      r.querySelector('#top-search')?.addEventListener('click', () => openPalette(this));
+      r.querySelector('#top-date')?.addEventListener('click', () => this.go('calendar'));
+      r.querySelector('#top-next')?.addEventListener('click', () => {
+        const w = this.world;
+        if (isMatchToday(w)) return this.go('matchday');
+        if (w.tourney && !w.tourney.done) { const b = this.screen === 'tourney' && document.getElementById('t-next'); if (b) return b.click(); return this.go('tourney'); }
+        if (isUserSeasonOver(w)) return this.go('seasonEnd');
+        // v3.0.4: already in the calendar → "Weiter" moves on one day instead of re-opening the same screen
+        const step = this.screen === 'calendar' && document.getElementById('cal-step');
+        if (step && !step.disabled) step.click(); else this.go('calendar');
+      });
+    };
+    const bindNav = () => {
+      r.querySelectorAll('.rail [data-nav]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.nav)));
+      r.querySelector('#rail-pin')?.addEventListener('click', () => { this.settings.navPinned = !this.settings.navPinned; saveSettings(this.settings); this.render(); });
+    };
+    if (!shell || !shell.classList.contains('shell') || shell.classList.contains('wm-shell') || !shell.querySelector('#content')) {
+      r.innerHTML = `<div class="shell">${topHtml}${navStr}<main class="content" id="content"></main></div>`;
+      r._top = topHtml; r._nav = navStr; bindTop(); bindNav();
+    } else {
+      if (r._top !== topHtml) { shell.querySelector('.topbar').outerHTML = topHtml; r._top = topHtml; bindTop(); }
+      if (r._nav !== navStr) { const sc = shell.querySelector('.rail-scroll')?.scrollTop || 0; shell.querySelector('.rail').outerHTML = navStr; r._nav = navStr; bindNav(); const rs2 = shell.querySelector('.rail-scroll'); if (rs2) rs2.scrollTop = sc; }
+      const main = document.createElement('main'); main.className = 'content'; main.id = 'content';
+      shell.querySelector('#content').replaceWith(main);
+    }
+    { const act = parentNav(this.screen); r.querySelectorAll('.rail .nv[data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === act)); }
     this.world.eventRate = this.settings.events || 'normal';
     document.body.classList.toggle('nav-pinned', !!this.settings.navPinned);
     requestAnimationFrame(() => placeInk(r));
-    r.querySelector('#top-next').addEventListener('click', () => {
-      if (isMatchToday(w)) return this.go('matchday');
-      if (w.tourney && !w.tourney.done) { const b = this.screen === 'tourney' && document.getElementById('t-next'); if (b) return b.click(); return this.go('tourney'); }
-      if (isUserSeasonOver(w)) return this.go('seasonEnd');
-      // v3.0.4: already in the calendar → "Weiter" moves on one day instead of re-opening the same screen
-      const step = this.screen === 'calendar' && document.getElementById('cal-step');
-      if (step && !step.disabled) step.click(); else this.go('calendar');
-    });
     const fn = SCREENS[this.screen] || dashboardScreen;
     this.cleanup = fn(this, r.querySelector('#content'), this.params) || null;
     const sub = subnavHtml(this.screen, w);
@@ -165,8 +180,17 @@ export class App {
 
   async save(slot = this.slot || 'slot1', silent = false) {
     this.slot = slot;
-    try { await saveGame(slot, this.world); if (!silent) toast('Spielstand gespeichert'); }
-    catch (e) { console.error(e); toast('Speichern fehlgeschlagen'); }
+    // v8.0: saves that are requested while one is running are merged into one follow-up save
+    if (this._saving) { this._saveNext = { slot, silent: silent && (this._saveNext?.silent ?? true) }; return this._saving; }
+    const run = async (sl, si) => {
+      try { await saveGame(sl, this.world); if (!si) toast('Spielstand gespeichert'); }
+      catch (e) { console.error(e); toast('Speichern fehlgeschlagen'); }
+    };
+    this._saving = (async () => {
+      await run(slot, silent);
+      while (this._saveNext) { const n = this._saveNext; this._saveNext = null; if (this.world) await run(n.slot, n.silent); }
+    })().finally(() => { this._saving = null; });
+    return this._saving;
   }
 
   // desktop launcher: auto-update state from Electron (GitHub Releases)

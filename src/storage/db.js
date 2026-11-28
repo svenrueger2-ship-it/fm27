@@ -36,7 +36,11 @@ export async function saveGame(slot, world, label) {
   const lg = world.leagues?.find((l) => l.id === club.leagueId);
   // small summary for the launcher / save list (v2.6)
   const meta = { short: club.short, colors: club.colors, league: lg?.name, level: world.mgr?.level || 1, scenario: world.scenario?.name || null, crest: club.custom?.crest || CRESTS[club.short] || null };
-  const record = { slot, label: label || club.name, club: club.name, season: world.season, week: world.week, savedAt: Date.now(), meta, data: JSON.stringify(world) };
+  const json = JSON.stringify(world);
+  const record = { slot, label: label || club.name, club: club.name, season: world.season, week: world.week, savedAt: Date.now(), meta };
+  // v8.0: saves are stored gzip-compressed as a Blob (~8× smaller, the save list no longer has to read the whole world)
+  const gz = await gzip(json);
+  if (gz) { record.gz = gz; record.size = gz.size; } else record.data = json;
   const db = await openDB();
   if (!db) { memory.set(slot, record); return; }
   await tx(db, 'readwrite', (s) => s.put(record));
@@ -44,14 +48,14 @@ export async function saveGame(slot, world, label) {
 
 export async function listSaves() {
   const db = await openDB();
-  if (!db) return [...memory.values()].map(({ data, ...r }) => r);
+  if (!db) return [...memory.values()].map(({ data, gz, ...r }) => r);
   const all = await new Promise((resolve) => {
     const t = db.transaction(STORE, 'readonly');
     const req = t.objectStore(STORE).getAll();
     req.onsuccess = () => resolve(req.result || []);
     req.onerror = () => resolve([]);
   });
-  return all.map(({ data, ...r }) => r).sort((a, b) => b.savedAt - a.savedAt);
+  return all.map(({ data, gz, ...r }) => r).sort((a, b) => b.savedAt - a.savedAt);
 }
 
 export async function loadGame(slot) {
@@ -61,7 +65,7 @@ export async function loadGame(slot) {
     req.onsuccess = () => resolve(req.result); req.onerror = () => resolve(null);
   }) : memory.get(slot);
   if (!rec) return null;
-  const w = migrateWorld(JSON.parse(rec.data));
+  const w = migrateWorld(JSON.parse(rec.gz ? await gunzip(rec.gz) : rec.data));
   // v5.0.1: real squads for the Eredivisie, Liga Portugal, Süper Lig and Scottish Premiership in 5.0.0 saves
   if (w.leagues?.some((l) => l.id === 'nl1') && !w.realV501) {
     const n = realSquadsForNewLeagues(w, new RNG((w.seed || 1) + w.season * 7 + w.week));
@@ -99,4 +103,27 @@ export function loadSettings() {
 }
 export function saveSettings(s) {
   try { localStorage.setItem('ufm3d-settings', JSON.stringify(s)); } catch { /* ignore */ }
+}
+
+// v8.0: gzip helpers (CompressionStream is available in Chrome/Electron/Android WebView; falls back to plain JSON)
+// compression runs in a small background worker, so autosaves do not stutter the game
+let gzWorker = null, gzSeq = 0; const gzWait = new Map();
+function worker() {
+  if (gzWorker !== null) return gzWorker;
+  try {
+    const code = `onmessage=async(e)=>{const{id,text}=e.data;try{const b=await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();postMessage({id,b})}catch(x){postMessage({id,err:String(x)})}}`;
+    gzWorker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+    gzWorker.onmessage = (e) => { const r = gzWait.get(e.data.id); gzWait.delete(e.data.id); r?.(e.data.b || null); };
+    gzWorker.onerror = () => { for (const r of gzWait.values()) r(null); gzWait.clear(); gzWorker = false; };
+  } catch { gzWorker = false; }
+  return gzWorker;
+}
+async function gzip(text) {
+  if (typeof CompressionStream === 'undefined') return null;
+  const wk = typeof Worker !== 'undefined' && worker();
+  if (wk) { const id = ++gzSeq; const b = await new Promise((res) => { gzWait.set(id, res); wk.postMessage({ id, text }); setTimeout(() => { if (gzWait.has(id)) { gzWait.delete(id); res(null); } }, 15000); }); if (b) return b; }
+  try { return await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); } catch { return null; }
+}
+async function gunzip(blob) {
+  return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }

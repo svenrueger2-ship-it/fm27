@@ -2,6 +2,33 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '8.0.0', date: '29.11.2026', title: 'Performance-Update: schnellerer Start, kleinere Spielstände',
+    neu: [
+      '⚡ Gemessen auf demselben Rechner, alte Version 7.0.9 gegen 8.0.0 (Median aus mehreren Durchläufen):',
+      '🚀 Start bis Hauptmenü: 619 → 423 ms (−32 %) · bei langsamem oder fehlendem Internet: 3,4 s → 0,42 s (−88 %, rund 8× schneller)',
+      '🏁 Neue Karriere starten (Vereinswahl bis Zentrale): 254 → 142 ms (−44 %)',
+      '📂 Hauptmenü mit vorhandenen Spielständen – Karriere-Übersicht bereit: 695 → 468 ms (−33 %)',
+      '💾 Spielstände 88 % kleiner: 5,9 MB → 0,7 MB pro Slot (komprimiert) – weniger Speicherplatz auf Handy und PC',
+      '🧠 Arbeitsspeicher beim Start: 9 → 6 MB (−33 %) · zu übersetzender JavaScript-Code: 7,2 → 1,8 MB (−76 %) · Skriptzeit beim Start −22 %',
+      '🖥️ Bildschirmwechsel im Schnitt −10 % (Spielstände −48 %, Liga −28 %, Einstellungen −25 %, Transfermarkt −11 %)',
+    ],
+    verbessert: [
+      'Wappen, Gesichter, WM-Flaggen, Spielerfotos und das englische Wörterbuch liegen als Datenblöcke in der Datei und werden erst beim ersten Gebrauch gelesen, statt bei jedem Start als Programmcode übersetzt zu werden',
+      'Schriftarten aus dem Internet blockieren den Start nicht mehr – ohne Verbindung startet das Spiel sofort mit Ersatzschrift',
+      'Spielstände werden im Hintergrund komprimiert (eigener Hintergrund-Thread), mehrere Speicherwünsche gleichzeitig werden zu einem zusammengefasst; alte Spielstände lassen sich weiter laden',
+      'Rahmen aus Kopfleiste und Navigationsleiste bleibt beim Bildschirmwechsel stehen und wird nur neu gezeichnet, wenn sich etwas ändert',
+      'Zahlenformatierung (Geldbeträge, Zuschauer …) bis zu 26× schneller, Transfermarkt-Berechnung ohne ständiges Neusortieren der Kader',
+      'Wappen werden einmal dekodiert und als kurze Bildadresse wiederverwendet statt in jeder Tabellenzeile neu eingebettet',
+      'Kopf- und Navigationsleiste ohne unsichtbaren Weichzeichner-Effekt – flüssigeres Scrollen, vor allem auf Laptops und Android',
+      'Neue Karriere: Die Zentrale erscheint sofort, das erste Speichern läuft im Hintergrund',
+    ],
+    behoben: [
+      '„Weiterspielen“ direkt nach dem Start meldete manchmal „Noch kein Spielstand vorhanden“, obwohl einer da war (die Spielstandliste lud noch)',
+      'Der TV-Gelder-Zwischenspeicher wurde unnötig im Spielstand mitgespeichert',
+    ],
+    geplant: ['Die Spieltag-Berechnung selbst ist unverändert (ca. 60–75 ms pro Spieltag) – sie ist der nächste Kandidat', 'Echte Geburtsdaten auch für England, Spanien, Italien, Frankreich und die weiteren Ligen'],
+  },
+  {
     version: '7.0.9', date: '27.11.2026', title: 'Echte Vereinskanäle & Navigationsleiste stabil',
     neu: ['📱 Social Media mit echten Vereinskanälen: Die offiziellen Instagram-Accounts der deutschen Klubs (z. B. @fcbayern, @bvb09, @fckoeln, @hsv, @1.fcunion, @werderbremen, @karlsruhersc, @1fcm1965) posten nach dem Spiel – mit dem offiziellen Spiel-Hashtag (Heim + Gast, z. B. #FCBBVB) und dem typischen Fan-Hashtag des Vereins (#MiaSanMia, #effzeh, #nurderHSV, #EINMALIMMER, #KSCmeineHeimat …)'],
     verbessert: [],

@@ -1,6 +1,7 @@
 // v7.0.6: "Mein Manager" – one manager profile for all careers. Created once in the main menu (mandatory on the
 // first start) and used as the default whenever a new career begins. Stored locally on this device.
 import { esc, modal, portrait, toast } from './dom.js';
+import { FACE_COUNT } from '../data/faces.js';
 
 const KEY = 'fm27-my-manager';
 export const DEFAULT_MANAGER = { first: 'Sven', last: 'Rüger', age: 38, nat: 'GER', face: 0, outfit: 'anzug', bg: 'profi', spec: 'taktiker' };
@@ -9,7 +10,7 @@ export function saveMyManager(m) { try { localStorage.setItem(KEY, JSON.stringif
 
 /** Opens the editor. forced = first start: cannot be closed without creating the manager. */
 export async function myManagerModal(app, { forced = false, onDone } = {}) {
-  const [{ FACE_COUNT }, MC, { SKILLS }] = await Promise.all([import('../data/faces.js'), import('./screens/managerCreate.js'), import('../manager/progress.js')]);
+  const [MC, { SKILLS }] = await Promise.all([import('./screens/managerCreate.js'), import('../manager/progress.js')]);
   const { OUTFITS, BACKGROUNDS, NATS } = MC;
   const st = { ...DEFAULT_MANAGER, ...(loadMyManager() || {}) };
   const m = modal('<div class="mym"></div>', { forced, wide: true });

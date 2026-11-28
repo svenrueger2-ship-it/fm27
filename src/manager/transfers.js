@@ -39,9 +39,10 @@ export function news(world, text) {
   world.news = world.news.slice(0, 60);
 }
 
-function clubRankOf(world, club, p) {
-  const sorted = club.squad.map((id) => world.players[id]).sort((a, b) => b.ovr - a.ovr);
-  return sorted.indexOf(p);
+function clubRankOf(world, club, p) { // v8.0: counting instead of sorting the whole squad for every player (same result)
+  let r = 0, seen = false;
+  for (const id of club.squad) { const q = world.players[id]; if (!q) continue; if (q === p) { seen = true; continue; } if (q.ovr > p.ovr || (q.ovr === p.ovr && !seen)) r++; }
+  return seen ? r : -1;
 }
 
 export function askingPrice(world, p, ai = false) {

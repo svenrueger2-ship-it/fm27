@@ -12,6 +12,7 @@ export const WORLD_VERSION = 3;
 
 export function migrateWorld(world) {
   applyBirthdates(world); // v7.0.6: real birth dates for real players
+  for (const l of world.leagues || []) delete l._tv; // v8.0: TV cache is no longer saved
   if (!world.eco706) { // v7.0.6 economy patch: deflate inflated potentials in older saves once
     world.eco706 = true;
     for (const p of Object.values(world.players || {})) if (p.pot > 86) p.pot = Math.max(p.ovr, Math.round(86 + (p.pot - 86) * 0.5));

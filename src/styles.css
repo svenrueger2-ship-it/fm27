@@ -1553,3 +1553,7 @@ html { scrollbar-gutter: stable; }
 body.modal-open .rail { transition: none !important; pointer-events: none; }
 body.modal-open .rail:not(.pinned) { width: 84px; box-shadow: none; }
 .modal { max-width: min(var(--modal-max, 1100px), calc(100% - 1rem)); }
+/* v8.0 performance: the sticky top bar and nav bar are ~95 % opaque – their background blur was invisible but was
+   recalculated on every scroll frame. Solid backgrounds instead. */
+.topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(11,10,20,.97); }
+.rail { backdrop-filter: none; -webkit-backdrop-filter: none; }

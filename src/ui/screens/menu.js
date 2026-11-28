@@ -89,7 +89,7 @@ export function startScreen(app, el) {
   // phones: no live 3D scene behind the menu (it costs battery and makes the menu sluggish)
   const stopScene = IS_MOBILE ? (() => {}) : startMenuScene(el.querySelector('#mbg'), app.settings.quality);
   const center = el.querySelector('#m-center');
-  let latest = null, latestWorld = null;
+  let latest = null, latestWorld = null, savesReady = Promise.resolve();
   el.querySelectorAll('.pn-head').forEach((h) => (h.onclick = () => h.parentElement.classList.toggle('open')));
   // v7.0.6: on the very first start a manager has to be created (prefilled, used for every career)
   if (!loadMyManager()) myManagerModal(app, { forced: true, onDone: () => app.go('start') });
@@ -119,6 +119,7 @@ export function startScreen(app, el) {
       center.querySelectorAll('[data-wt]').forEach((b) => (b.onclick = () => actions.world(b.dataset.wt)));
     }),
     continue: async () => {
+      await savesReady; // v8.0: a quick click right after the start waited for nothing and reported "no save"
       if (!latest) return toast('Noch kein Spielstand vorhanden – starte eine neue Karriere.');
       const w = latestWorld || (await loadGame(latest.slot));
       if (!w) return toast('Spielstand nicht gefunden');
@@ -160,7 +161,7 @@ export function startScreen(app, el) {
   el.querySelectorAll('[data-go]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); const k = b.dataset.go; if (PANEL.has(k)) withExit(() => actions[k]?.()); else actions[k]?.(); }));
   center.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g && center.contains(g)) actions[g.dataset.go]?.(); });
   // load the most recent save for "Karriere fortsetzen" and the career overview
-  (async () => {
+  savesReady = (async () => {
     try {
       const saves = (await listSaves()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
       latest = saves[0] || null;
@@ -319,8 +320,8 @@ export function confirmClub(app, w, id) {
     checkAchievements(w);
     app.world = w; app.pendingWorld = null; app.slot = 'slot1';
     m.close();
-    await app.save('slot1', true);
-    app.go('home');
+    app.go('home'); // v8.0: show the game first, save in the background
+    app.save('slot1', true);
   };
 }
 

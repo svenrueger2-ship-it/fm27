@@ -25,8 +25,10 @@ function fiveYear(world, club) {
 }
 
 /** Season shares of every club in a league (cached per season). */
+const TV_CACHE = new WeakMap(); // v8.0: not saved with the world
 export function tvTable(world, league) {
-  if (league._tv?.season === world.season && league._tv.n === league.clubIds.length) return league._tv.rows;
+  const cached = TV_CACHE.get(league);
+  if (cached?.season === world.season && cached.n === league.clubIds.length) return cached.rows;
   const unit = (league.tv || 0) * 1e6;
 
   const clubs = league.clubIds.map((id) => world.clubs[id]).filter(Boolean);
@@ -51,7 +53,7 @@ export function tvTable(world, league) {
     return { id: c.id, parts, total, perfRank: perf.findIndex((x) => x.c.id === c.id) + 1 };
   }).sort((a, b) => b.total - a.total);
   rows.forEach((r, i) => (r.rank = i + 1));
-  league._tv = { season: world.season, n: league.clubIds.length, rows };
+  TV_CACHE.set(league, { season: world.season, n: league.clubIds.length, rows });
   return rows;
 }
 

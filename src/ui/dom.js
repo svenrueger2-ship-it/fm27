@@ -1,5 +1,6 @@
 import { PLAYER_PHOTOS } from '../data/playerPhotos.js';
-import { FACE_ATLAS, FACE_COUNT, FACE_COLS, FACE_ROWS } from '../data/faces.js';
+import { FACE_COUNT, FACE_COLS, FACE_ROWS } from '../data/faces.js';
+import { faceAtlas } from '../data/faceAtlas.js';
 // Small DOM + formatting helpers shared by all screens.
 import { NATIONS } from '../data/names.js';
 import { NATIONS_EXTRA } from '../data/nationsExtra.js';
@@ -58,9 +59,24 @@ export function ratingClass(v) {
   return v >= 85 ? 'r-elite' : v >= 75 ? 'r-high' : v >= 65 ? 'r-good' : v >= 55 ? 'r-mid' : 'r-low';
 }
 
+// v8.0 performance: big data: URIs are decoded once into short blob: URLs – tables used to repeat ~11 KB per crest in the HTML
+const imgCache = new Map();
+export function imgUrl(src) {
+  if (!src || src.length < 2048 || !src.startsWith('data:') || typeof URL?.createObjectURL !== 'function') return src;
+  let u = imgCache.get(src);
+  if (!u) {
+    try {
+      const comma = src.indexOf(','), mime = src.slice(5, src.indexOf(';')) || 'image/png', bin = atob(src.slice(comma + 1)), u8 = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+      u = URL.createObjectURL(new Blob([u8], { type: mime }));
+    } catch { u = src; }
+    imgCache.set(src, u);
+  }
+  return u;
+}
 export function crest(club, size = 34) {
-  if (club.crest) return `<img class="crest" src="${club.crest}" width="${size}" height="${size}" alt="${esc(club.short)}" style="object-fit:contain">`;
-  if (CRESTS[club.short]) return `<img class="crest" src="${CRESTS[club.short]}" width="${size}" height="${size}" alt="${esc(club.short)}" style="object-fit:contain">`;
+  if (club.crest) return `<img class="crest" src="${imgUrl(club.crest)}" width="${size}" height="${size}" alt="${esc(club.short)}" style="object-fit:contain">`;
+  if (CRESTS[club.short]) return `<img class="crest" src="${imgUrl(CRESTS[club.short])}" width="${size}" height="${size}" alt="${esc(club.short)}" style="object-fit:contain">`;
   const c = club.colors;
   const initials = esc(club.short.slice(0, 3));
   return `<svg class="crest" width="${size}" height="${size}" viewBox="0 0 40 46" aria-hidden="true">
@@ -83,9 +99,9 @@ export function faceIndex(p) { let x = ((p.id + 1) * 2654435761) >>> 0; x ^= x >
 const photoKey = (p) => `${p.firstName}${p.lastName}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 export function portrait(p, club, size = 64) {
   const ph = PLAYER_PHOTOS[photoKey(p)]; // real photos shipped with the game
-  if (ph) { const c1 = club?.colors?.primary || '#3a3358'; return `<span class="portrait pphoto" aria-hidden="true" style="width:${size}px;height:${size}px;--c1:${c1};background-image:url(${ph}),linear-gradient(160deg,color-mix(in srgb,var(--c1) 70%,#1a1530),#120d24 85%)"></span>`; } // v6.0 own photo
+  if (ph) { const c1 = club?.colors?.primary || '#3a3358'; return `<span class="portrait pphoto" aria-hidden="true" style="width:${size}px;height:${size}px;--c1:${c1};background-image:url(${imgUrl(ph)}),linear-gradient(160deg,color-mix(in srgb,var(--c1) 70%,#1a1530),#120d24 85%)"></span>`; } // v6.0 own photo
   if (p.women) return svgPortrait(p, club, size); // v6.0: drawn portraits with long hair / ponytails for women
-  if (!faceCssReady) { const b64 = FACE_ATLAS.slice(FACE_ATLAS.indexOf(',') + 1), bin = atob(b64), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+  if (!faceCssReady) { const FA = faceAtlas(), b64 = FA.slice(FA.indexOf(',') + 1), bin = atob(b64), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
     const url = URL.createObjectURL(new Blob([u8], { type: 'image/webp' })); // a blob URL – large data: URLs are not drawn in CSS
     const st = document.createElement('style'); st.textContent = `.pface{background-image:url("${url}"),linear-gradient(160deg,color-mix(in srgb,var(--c1) 70%,#1a1530),#120d24 85%)}`; document.head.appendChild(st); faceCssReady = true; }
   const i = p.looks?.face ?? faceIndex(p), c1 = club?.colors?.primary || '#3a3358', c2 = club?.colors?.secondary || '#ffffff';

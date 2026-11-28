@@ -1,13 +1,13 @@
 // v5.1: FIFA World Cup 2026 mode – nation picker, hub (next match, group, results), all groups,
 // knock-out bracket and the squad. Matches are played in the classic 3D engine (live or instant).
-import { crest, esc, toast, modal, confirmDialog, portrait, ratingClass } from '../dom.js';
+import { crest, esc, toast, modal, confirmDialog, portrait, ratingClass, imgUrl } from '../dom.js';
 import { createWM, WM_GROUPS, WM_NATIONS, WM_ROUNDS, wmTable, userFixtureWM, roundFixtures, isPlayed, finishRound, bookWM, shootout, topScorers, wmLevel } from '../../manager/wm.js';
 import { WM_LOGOS } from '../../data/wmLogos.js';
 import { RNG } from '../../core/rng.js';
 import { ensureLineup, teamStrength } from '../../match/tactics.js';
 import { POSITIONS } from '../../data/attributes.js';
 
-const logo = (n, s = 34) => `<img class="crest" src="${WM_LOGOS[n]}" width="${s}" height="${s}" alt="${n}" style="object-fit:contain">`;
+const logo = (n, s = 34) => `<img class="crest" src="${imgUrl(WM_LOGOS[n])}" width="${s}" height="${s}" alt="${n}" style="object-fit:contain">`;
 const nm = (n) => WM_NATIONS[n]?.[0] || n;
 const rngOf = (w) => new RNG((w.seed || 1) * 31 + w.wm.round * 977 + Object.keys(w.wm.goals).length * 13);
 
