@@ -1,4 +1,5 @@
 import { IS_MOBILE } from '../../core/device.js';
+import { galaHtml } from '../gala.js';
 // Start menu, new game / club selection, save slots, settings, season end.
 import { isHot, allSeasonsOver, setupHotseat, humanName } from '../../manager/hotseat.js';
 import { endWeek } from '../turn.js';
@@ -484,8 +485,10 @@ export function seasonEndScreen(app, el) {
   el.innerHTML = `<div class="page narrow"><h2>Saisonende ${w.season}/${String((w.season + 1) % 100).padStart(2, '0')}</h2>
     <div class="card big-result"><div>${crest(app.club, 56)}</div><div><h3>Platz ${rank} in der ${esc(L.name)}</h3>
     <p>Meister: <b>${esc(w.clubs[table[0].id].name)}</b> mit ${table[0].pts} Punkten.</p><p class="muted">Vorstandsziel: ${esc(w.manager?.goal || '–')}</p></div></div>
+    ${galaHtml(w, L)}
     <div class="card"><p>Beim Abschluss werden alle restlichen Partien simuliert, Auf- und Abstieg ausgeführt, Spieler altern und entwickeln sich, ältere Spieler beenden ihre Karriere und Jugendspieler rücken nach.</p>
     <button class="btn primary" id="end">Saison abschließen & neue Saison starten</button></div><div id="sum"></div></div>`;
+  el.querySelectorAll('.gala-card[data-p]').forEach((c) => (c.onclick = () => import('./manager.js').then((m) => m.playerModal(app, w.players[c.dataset.p]))));
   el.querySelector('#end').onclick = async () => {
     const rng = newRng(w);
     const story = buildStory(w);

@@ -2,6 +2,16 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.3.0', date: '29.11.2026', title: 'Award-Gala zum Saisonende',
+    neu: [
+      '✨ Award-Gala zum Saisonende: Spieler der Saison, Torschützenkönig, Vorlagenkönig, Torhüter, Talent und Trainer der Saison als goldene Award-Karten mit Fotos – Preise für deinen Verein werden besonders hervorgehoben',
+      '⚽ Die Elf der Saison deiner Liga als Aufstellungsgrafik direkt beim Saisonabschluss',
+    ],
+    verbessert: ['Aufstellungsgrafiken sind auf breiten Bildschirmen nicht mehr zu groß'],
+    behoben: [],
+    geplant: [],
+  },
+  {
     version: '9.2.0', date: '29.11.2026', title: 'Liga-Zentrale, Startelf-Grafiken & Spieler des Monats',
     neu: [
       '🏟️ Neue Liga-Zentrale (Wettbewerbe → Liga): großes Banner des Tabellenführers mit Form, Vorsprung und Trainer, Siegertreppchen für Torjäger, Vorlagengeber und beste Noten – alles mit Spielerfotos',

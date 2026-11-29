@@ -1905,3 +1905,21 @@ input[type=range] { accent-color: var(--acc); }
 .lh-txt small { opacity: .95; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 .ph-teaser.ph-t-match .ph-person { left: 30%; }
 .ph-teaser .ph-score { right: 4%; bottom: 10%; }
+/* v9.3 Award-Gala */
+.gala { display: flex; flex-direction: column; gap: 14px; margin: 14px 0; }
+.gala-head { display: flex; align-items: center; gap: 14px; } .gala-head > span { font-size: 2.4rem; filter: drop-shadow(0 0 12px rgba(255,215,0,.6)); } .gala-head h3 { margin: 0; }
+.gala-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.gala-card { position: relative; overflow: hidden; isolation: isolate; border-radius: 20px; padding: 14px 12px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: #fff; cursor: pointer;
+  background: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255,226,138,.35), transparent 70%), linear-gradient(170deg, color-mix(in srgb, var(--c1) 55%, #1a1206), #0d0a06 85%); border: 1px solid rgba(255,215,0,.35); box-shadow: 0 18px 40px -24px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.04); transition: transform .2s; }
+.gala-card:hover { transform: translateY(-3px) rotate(-.4deg); }
+.gala-card.mine { border-color: #ffd24a; box-shadow: 0 0 0 2px #ffd24a, 0 18px 40px -20px rgba(255,210,74,.6); }
+.gc-shine { position: absolute; inset: -50%; z-index: -1; background: conic-gradient(from 0deg, transparent 0 40deg, rgba(255,226,138,.16) 60deg, transparent 80deg 220deg, rgba(255,226,138,.12) 240deg, transparent 260deg); animation: gcSpin 14s linear infinite; }
+@keyframes gcSpin { to { transform: rotate(360deg); } }
+.gala-card small { color: #ffe28a; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; font-size: .68rem; }
+.gc-face { margin: 6px 0 4px; filter: drop-shadow(0 12px 18px rgba(0,0,0,.6)); } .gc-face .portrait, .gc-face .coach-face { border-radius: 18px !important; box-shadow: 0 0 0 3px #ffd24a; }
+.gala-card b { font-size: 1rem; } .gala-card span { font-size: .78rem; opacity: .8; } .gala-card em { font-style: normal; font-size: .78rem; background: rgba(0,0,0,.35); padding: 3px 9px; border-radius: 999px; margin-top: 4px; }
+.gc-mine { position: absolute; top: 10px; right: -30px; transform: rotate(35deg); background: #ffd24a; color: #1a1200; font-style: normal; font-weight: 800; font-size: .62rem; padding: 3px 34px; }
+.gala-init { width: 120px !important; height: 120px !important; font-size: 2rem; border-radius: 18px !important; }
+@media (prefers-reduced-motion: reduce) { .gc-shine { animation: none; } }
+.gala .card:has(.pitch-gfx) { max-width: 620px; width: 100%; margin: 0 auto; }
+.lhub .pitch-gfx, .xi-gfx .pitch-gfx { max-width: 640px; margin: 0 auto; }

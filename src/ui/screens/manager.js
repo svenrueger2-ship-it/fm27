@@ -295,7 +295,7 @@ export function playerModal(app, p, { onChange } = {}) {
 }
 
 // v9.2 Liga-Zentrale: leader banner, podiums, team of the season, coaches and the biggest transfers – with photos
-function seasonXI(w, L) {
+export function seasonXI(w, L) {
   const pool = L.clubIds.flatMap((cid) => w.clubs[cid].squad.map((id) => w.players[id])).filter((p) => p && !p.loan);
   const sc = (p) => (p.stats.apps >= 2 ? (p.stats.rating || 6.5) * 10 + p.stats.goals * 1.5 + p.stats.assists : 0) + p.ovr * 0.45 + (p.form ?? 50) * 0.08;
   const slots = [['TW'], ['LV', 'LM'], ['IV'], ['IV'], ['RV', 'RM'], ['DM', 'ZM'], ['ZM', 'OM'], ['OM', 'ZM'], ['LA', 'LM'], ['ST'], ['RA', 'RM']];
