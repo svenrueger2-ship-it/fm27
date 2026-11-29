@@ -2,6 +2,27 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.1.0', date: '29.11.2026', title: 'Bilder, Reallife & ein neuer Look',
+    neu: [
+      '📸 Zeitung mit Bildern: Jeder Artikel hat jetzt ein Pressefoto – Spieler- und Trainerfotos im Flutlicht-Stadion, Vereinswappen, Ergebnis-Einblendung bei Spielberichten, „OFFIZIELL“-Banner bei Transfers, Wappen-Wechsel alter Klub ➜ neuer Klub',
+      '🌍 Reallife-Ticker: Was 2026 wirklich passiert ist, erscheint in deiner Zeitung – Klopp wird Bundestrainer, Spanien ist Weltmeister, Goretzka zu Aston Villa, Salah zu Trabzonspor, Mourinho zurück bei Real, Rekord-Trainerbeben in England, Lens-Chaos, Hertha marschiert, Pochettino bei Man United u. v. m.',
+      '📈 Echte Form zum Start: Wer in der Realität gerade fliegt (Bayern, Barça, Hertha, Galatasaray, PSV, Celtic …), startet mit Top-Moral – Krisenklubs wie Man United, Crystal Palace, Le Havre oder Lens starten unter Druck',
+      '🎬 Spieltags-Plakat: Das nächste Spiel auf der Startseite als großes Matchday-Poster mit beiden Wappen und den Stars beider Teams',
+      '📰 „Aus der Zeitung“ auf der Startseite: die neuesten Artikel mit Pressefotos auf einen Blick',
+      '✍️ Transfer-Verkündung: Wenn du einen Spieler holst oder verkaufst, erscheint eine „OFFIZIELL“- bzw. „DANKE“-Karte wie auf den Social-Media-Kanälen der Klubs – mit Foto, Ablöse und Wappen',
+      '🎵 Der Launcher spielt jetzt auch Musik – mit Anzeige des Senders, An/Aus und nächstem Titel oben rechts',
+    ],
+    verbessert: [
+      '🖼️ Schärfere Spielerfotos (192 statt 144 Pixel) – vor allem in großen Ansichten wie Profil, Plakat und Pressefoto',
+      '🏟️ Vereinskarte auf der Startseite im Flutlicht-Stadion-Look',
+      'Neue Zeitungsspalte „Reallife-Ticker“ auf der Titelseite',
+    ],
+    behoben: [
+      '⭐ Schlüsselspieler auf der Startseite: Die Fotos waren in die Breite gezogen, man sah nur die Stirn – jetzt wieder ganze Gesichter',
+    ],
+    geplant: ['Mehr Spieler- und Trainerfotos: einfach weitere sportschau-Screenshots schicken'],
+  },
+  {
     version: '9.0.7', date: '29.11.2026', title: 'Echte Trainer, fehlende Spieler & Zeitung über Transfers',
     neu: [
       '👔 Alle Vereine haben jetzt ihren echten Cheftrainer (Stand Ende November 2026) – 252 Klubs in allen 14 Ligen, inklusive der Wechsel dieser Saison: Pochettino bei Man United, Thomas Frank bei Crystal Palace, Blessin in Gladbach, Digard in Lens, Scott Parker bei West Ham, Thomas Reis bei Trabzonspor, Paulo Fonseca bei Sporting u. v. m.',

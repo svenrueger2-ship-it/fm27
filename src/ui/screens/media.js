@@ -2,12 +2,14 @@
 // Social Media 2.0 (club/player/manager accounts, replies, trends, own posts), news ticker, quotes,
 // records & hall of fame.
 import { crest, esc, flag, modal, toast } from '../dom.js';
+import { pressPhoto } from '../pressPhoto.js';
+import { writeRealNews } from '../../manager/newsroom.js';
 import { ensureMedia, ensureRecords, hallOfFame, leagueRecords } from '../../manager/media.js';
 import { ensureNewsroom, PAPER_INFO, MGR_POSTS, managerPost, canPostThisWeek } from '../../manager/newsroom.js';
 import { newRng } from '../../manager/season.js';
 
 const sl = (s) => `${s}/${String((s + 1) % 100).padStart(2, '0')}`;
-const TYPE = { match: '⚽ Spielbericht', rundschau: '📋 Rundschau', kolumne: '🖋️ Kolumne', interview: '🎙️ Interview', portrait: '🌱 Porträt', boulevard: '⭐ Boulevard', umfrage: '📊 Umfrage', elf: '⭐ Elf des Spieltags', geruecht: '🔎 Gerüchte', saison: '📅 Saisonbilanz', transfer: '💸 Transfer-Ticker', analyse: '🔍 Transfer-Analyse', trainer: '🎠 Trainerkarussell', krise: '🔥 Krise', torjaeger: '👟 Torjäger', fenster: '🪟 Transferfenster', bilanz: '🔒 Transferbilanz', deadline: '⏰ Deadline Day' };
+const TYPE = { match: '⚽ Spielbericht', rundschau: '📋 Rundschau', kolumne: '🖋️ Kolumne', interview: '🎙️ Interview', portrait: '🌱 Porträt', boulevard: '⭐ Boulevard', umfrage: '📊 Umfrage', elf: '⭐ Elf des Spieltags', geruecht: '🔎 Gerüchte', saison: '📅 Saisonbilanz', transfer: '💸 Transfer-Ticker', welt: '🌍 Reallife', analyse: '🔍 Transfer-Analyse', trainer: '🎠 Trainerkarussell', krise: '🔥 Krise', torjaeger: '👟 Torjäger', fenster: '🪟 Transferfenster', bilanz: '🔒 Transferbilanz', deadline: '⏰ Deadline Day' };
 const fmtK = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mio.' : n >= 1e4 ? Math.round(n / 1000) + ' Tsd.' : (n || 0).toLocaleString('de-DE'));
 const grade = (g) => g.toFixed(1).replace('.', ',');
 const gCls = (g) => (g <= 2 ? 'g-top' : g <= 3 ? 'g-ok' : g <= 4 ? 'g-mid' : 'g-bad');
@@ -28,6 +30,7 @@ export function articleHtml(w, a) {
     <header class="np-mast"><div><b>${P.icon} ${esc(a.paper)}</b><small>${esc(P.motto || '')}</small></div><small>Saison ${sl(a.season)} · Woche ${a.week + 1} · Ausgabe Nr. ${a.id}</small></header>
     <div class="np-kicker">${esc(a.kicker || TYPE[a.type] || '')}</div>
     <h1 class="tone-${a.tone}">${esc(a.title)}</h1>
+    ${pressPhoto(w, a, 'hero')}
     <p class="np-lead">${esc(a.lead || '')}</p>
     <div class="np-by">Von ${esc(a.author || 'Redaktion')}</div>
     <div class="np-grid"><div class="np-text">${parts.join('')}${body}${qa}</div>${side.length ? `<aside>${side.join('')}</aside>` : ''}</div>
@@ -39,10 +42,12 @@ export function openArticle(w, id) {
   modal(articleHtml(w, a), { wide: true });
 }
 
+let TW = null; // world for the teaser photos
 function teaser(a, big = false) {
   const P = PAPER_INFO[a.paper] || { icon: '📰' };
   const txt = a.body?.[0] || a.qa?.[0]?.[1] || (a.poll ? a.poll.opts.map(([l, v]) => `${l}: ${v} %`).join(' · ') : '') || (a.xi ? a.xi.map((x) => x[1].split(' ').slice(-1)[0]).join(', ') : '');
-  return `<article class="np-teaser ${big ? 'big' : ''}" data-art="${a.id}"><small>${P.icon} ${esc(a.paper)} · ${esc(TYPE[a.type] || '')}</small><h3 class="tone-${a.tone}">${esc(a.title)}</h3><p>${esc(big ? a.lead : (txt || a.lead || '').slice(0, 150))}${!big && (txt || '').length > 150 ? '…' : ''}</p><span class="np-more">Weiterlesen →</span></article>`;
+  const ph = TW ? pressPhoto(TW, a, big ? 'teaser' : 'thumb') : '';
+  return `<article class="np-teaser ${big ? 'big' : ''} has-ph" data-art="${a.id}">${ph}<div class="np-tx"><small>${P.icon} ${esc(a.paper)} · ${esc(TYPE[a.type] || '')}</small><h3 class="tone-${a.tone}">${esc(a.title)}</h3><p>${esc(big ? a.lead : (txt || a.lead || '').slice(0, 150))}${!big && (txt || '').length > 150 ? '…' : ''}</p><span class="np-more">Weiterlesen →</span></div></article>`;
 }
 
 export function mediaScreen(app, el) {
@@ -50,6 +55,7 @@ export function mediaScreen(app, el) {
   app.mediaTab ||= 'zeitung';
   app.mediaFilter ||= 'all';
   const draw = () => {
+    TW = w; writeRealNews(w);
     const M = ensureMedia(w), R = ensureRecords(w), tab = app.mediaTab;
     ensureNewsroom(w);
     let body = '';
@@ -68,6 +74,7 @@ export function mediaScreen(app, el) {
               <div class="paper-cols">${col(['match', 'rundschau', 'saison']).map((a) => teaser(a)).join('')}</div></div>
             <aside class="np-side">
               <h4>Meinung & Menschen</h4>${col(['kolumne', 'interview', 'portrait']).map((a) => teaser(a)).join('') || '<p class="small muted">Bald mehr.</p>'}
+              <h4>🌍 Reallife-Ticker</h4>${col(['welt']).map((a) => teaser(a)).join('') || '<p class="small muted">Echte Fußball-News erscheinen in der Saison 2026/27.</p>'}
               <h4>💸 Transfermarkt</h4>${col(['transfer', 'analyse', 'fenster', 'bilanz', 'deadline']).map((a) => teaser(a)).join('') || '<p class="small muted">Noch keine Wechsel – sobald das Transferfenster aufgeht, berichten wir.</p>'}
               <h4>🎠 Trainer & Krisen</h4>${col(['trainer', 'krise', 'torjaeger']).map((a) => teaser(a)).join('') || '<p class="small muted">Alles ruhig an den Seitenlinien.</p>'}
               <h4>Leute & Gerüchte</h4>${col(['boulevard', 'geruecht', 'umfrage', 'elf']).map((a) => teaser(a)).join('') || '<p class="small muted">Bald mehr.</p>'}

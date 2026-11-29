@@ -1,6 +1,7 @@
 // FUSSBALL MANAGER 2027 © BAKUSA – Launcher (v2.6)
 import { startBackground } from './bg.js';
 import * as sfx from './sfx.js';
+import { startMusic, stopMusic, nextTrack, musicState, onMusic } from '../render/music.js';
 import { startI18n, LANGS, getLang, setLang } from '../i18n/i18n.js';
 startI18n();
 import { PATCHNOTES, GAME_VERSION } from '../data/patchnotes.js';
@@ -42,6 +43,7 @@ function shell() {
   document.body.innerHTML = `
   <canvas id="bg"></canvas><div class="grain"></div><div class="flash"></div>
   <header class="titlebar"><div class="tb-logo"><b>FM</b><i>27</i></div><div class="tb-drag"></div>
+    <button class="tb-mus" id="tb-mus" title="Musik an/aus"><span class="mus-eq"><i></i><i></i><i></i></span><span id="mus-name">Musik</span></button><button class="tb-btn" id="tb-next" title="Nächster Titel">⏭</button>
     <button class="tb-btn" id="tb-snd" title="Launcher-Sounds">${LS.sounds ? '🔊' : '🔇'}</button>
     ${B ? '<button class="tb-btn" id="tb-min" title="Minimieren">—</button><button class="tb-btn close" id="tb-close" title="Schließen">✕</button>' : ''}</header>
   <main class="stage">
@@ -232,6 +234,7 @@ async function launch(slot) {
   bg.kick();
   await new Promise((r) => setTimeout(r, 1350));
   const opts = { slot: slot || null, fullscreen: LS.fullscreen, returnToLauncher: LS.returnToLauncher };
+  stopMusic(0.8); // v9.1 the game takes over the music
   if (B) { B.launch(opts); setTimeout(() => { state.launching = false; document.body.classList.remove('launching'); bg.reset(); }, 2500); }
   else location.href = `index.html${slot ? `#continue=${encodeURIComponent(slot)}` : ''}`;
 }
@@ -243,6 +246,18 @@ if (!LS.motion) { bg.setPaused(true); document.body.classList.add('still'); }
 $('#ticker').innerHTML = (() => { const items = PATCHNOTES[0].neu.map((n) => esc((n.match(/^([^:–]{3,60})(?::| –)/) || [0, n])[1])); const one = items.map((t) => `<span>${t}</span><i>◆</i>`).join(''); return one + one; })();
 document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { if (state.tab === b.dataset.tab) return; state.tab = b.dataset.tab; sfx.tick(); renderPanel(); }; });
 $('#play').onclick = () => launch(null);
+// v9.1: the launcher plays the FM27 radio too (same settings as in the game; starts with the first click/key)
+{
+  const S = (() => { try { return loadSettings(); } catch { return {}; } })();
+  const vol = () => (S.musicVol ?? 0.35) || 0.35;
+  const ui = () => { const st = musicState(); $('#tb-mus')?.classList.toggle('on', st.playing); const n = $('#mus-name'); if (n) n.textContent = st.playing ? st.track : 'Musik aus'; };
+  onMusic(ui); ui();
+  const save = () => { try { saveSettings(S); } catch { /* ignore */ } };
+  const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); if (S.musicOn !== false && !state.launching) startMusic(vol(), S.musicTrack ?? 0); };
+  addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
+  $('#tb-mus').onclick = (e) => { e.stopPropagation(); if (musicState().playing) { S.musicOn = false; stopMusic(); } else { S.musicOn = true; startMusic(vol(), S.musicTrack ?? 0); } save(); };
+  $('#tb-next').onclick = (e) => { e.stopPropagation(); S.musicOn = true; nextTrack(vol()).then(() => { S.musicTrack = musicState().idx; save(); }); };
+}
 $('#play').onpointerenter = sfx.tick;
 $('#tb-snd').onclick = () => { LS.sounds = !LS.sounds; saveLS(); sfx.setSfx(LS.sounds); $('#tb-snd').textContent = LS.sounds ? '🔊' : '🔇'; if (state.tab === 'settings') renderPanel(); };
 $('#tb-min')?.addEventListener('click', () => B.minimize());

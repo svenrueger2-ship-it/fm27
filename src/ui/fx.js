@@ -1,5 +1,5 @@
 // UI motion (v2.5): numbers count up, trophy ceremony with confetti.
-import { crest, esc } from './dom.js';
+import { crest, esc, portrait } from './dom.js';
 
 export function animateNumbers(root) {
   if (document.body.classList.contains('no-anim')) return;
@@ -56,8 +56,32 @@ export function ceremony(app, { title, sub, club, onClose }) {
 
 export function queueCeremony(world, c) { (world.ceremonies ||= []).push(c); }
 export function runCeremonies(app) {
-  const w = app.world; if (!w?.ceremonies?.length) return;
+  const w = app.world;
+  if (w?.reveals?.length && !document.querySelector('.reveal-card')) { showReveal(app, w.reveals.shift()); return; }
+  if (!w?.ceremonies?.length) return;
   const c = w.ceremonies.shift();
   ceremony(app, { title: c.title, sub: c.sub, club: w.clubs[c.clubId] || app.club });
 }
 (window.ufmFx ||= {}).ceremony = ceremony;
+
+// v9.1: transfer announcement – "OFFIZIELL" / "DANKE" card like on the clubs' social media
+function showReveal(app, r) {
+  const w = app.world, p = w.players[r.playerId]; if (!p) return;
+  const to = w.clubs[r.to], from = r.from != null ? w.clubs[r.from] : null;
+  const club = r.mine ? to : from || to;
+  const fee = r.fee ? (r.fee >= 1e6 ? (r.fee / 1e6).toFixed(1).replace('.', ',') + ' Mio. €' : Math.round(r.fee / 1e3) + ' Tsd. €') : 'ablösefrei';
+  const wrap = document.createElement('div');
+  wrap.className = 'reveal-wrap';
+  wrap.innerHTML = `<div class="reveal-card ${r.mine ? 'in' : 'out'}" style="--c1:${club.colors.primary};--c2:${club.colors.secondary}">
+    <div class="rv-bg"></div><div class="rv-crest">${crest(club, 360)}</div>
+    <div class="rv-top">${r.mine ? 'OFFIZIELL' : 'DANKE'}<small>${r.mine ? `Willkommen bei ${esc(to.name)}` : `Alles Gute bei ${esc(to.name)}`}</small></div>
+    <div class="rv-face">${portrait(p, club, 230)}</div>
+    <div class="rv-name"><span>${esc(p.firstName)}</span><b>${esc(p.lastName)}</b></div>
+    <div class="rv-meta"><span>${p.pos}</span><span>${p.age} J.</span><span>#${p.number || '–'}</span><span>${fee}</span></div>
+    <div class="rv-swap">${from ? crest(from, 34) : '🆓'}<i>➜</i>${crest(to, 34)}</div>
+    <button class="btn primary" id="rv-ok">${r.mine ? 'Weiter' : 'Schließen'}</button></div>`;
+  document.body.appendChild(wrap);
+  const close = () => { wrap.classList.add('bye'); setTimeout(() => { wrap.remove(); runCeremonies(app); }, 250); };
+  wrap.querySelector('#rv-ok').onclick = close;
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+}

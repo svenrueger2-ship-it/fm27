@@ -268,6 +268,10 @@ export function executeTransfer(world, p, from, to, fee, wage, years) {
   T.offers = T.offers.filter((o) => o.playerId !== p.id);
   T.history.unshift({ season: world.season, week: world.week + 1, playerId: p.id, name: `${p.firstName} ${p.lastName}`, from: from?.id ?? null, to: to.id, fee });
   T.history = T.history.slice(0, 300);
+  if (to.id === world.userClubId || from?.id === world.userClubId) { // v9.1: "OFFIZIELL" announcement card in the UI
+    (world.reveals ||= []).push({ playerId: p.id, from: from?.id ?? null, to: to.id, fee, mine: to.id === world.userClubId });
+    if (world.reveals.length > 3) world.reveals.splice(0, world.reveals.length - 3);
+  }
   if (to.id === world.userClubId || from?.id === world.userClubId)
     news(world, `Transfer: ${p.firstName} ${p.lastName} wechselt ${from ? `von ${from.name} ` : 'ablösefrei '}zu ${to.name}${fee ? ` (${money(fee)})` : ''}.`);
 }

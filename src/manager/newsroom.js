@@ -9,6 +9,7 @@ import { moodChange } from './events.js';
 import { windowInfo } from './transfers.js';
 import { money } from '../core/fmt.js';
 import { REAL_ASSISTANTS } from '../data/realCoaches.js';
+import { REAL_NEWS } from '../data/realNews.js';
 
 // ------------------------------------------------------------------ papers & people
 export const PAPER_INFO = {
@@ -221,7 +222,7 @@ export function writeMatchReport(world, m, rng) {
   return addArticle(world, {
     type: 'match', paper, author, style, kicker, title, lead: leadMap[style], body, tone, score: statsBox[0][1], cup,
     grades: grades.slice(0, 14).map((x) => [nm(x.p), x.p.pos, x.g]), stats: statsBox, voices,
-    motm: motm ? nm(motm.p) : null, club: me.id, opp: opp.id,
+    motm: motm ? nm(motm.p) : null, club: me.id, opp: opp.id, player: pv?.id,
   });
 }
 
@@ -488,7 +489,7 @@ function writeTransferTicker(world, rng) {
     ...top.slice(big.fee ? 1 : 0, 8).map((t) => '• ' + dealLine(world, t)),
     mine.length ? `Und bei ${me.short}? ${mine.map((t) => (t.to === me.id ? `Neu: ${t.name}` : `Weg: ${t.name}`)).join(', ')}. Die Fans diskutieren eifrig in den sozialen Netzwerken.` : `Bei ${me.short} blieb es in dieser Woche ruhig – noch.`,
   ];
-  return addArticle(world, { type: 'transfer', paper, author: pick(rng, PAPER_INFO[paper].authors), style: PAPER_INFO[paper].style, kicker: '💸 Transfer-Ticker', title: big.fee ? `${big.name} für ${money(big.fee)} – der Transfermarkt brodelt` : 'Bewegung auf dem Transfermarkt: Die Wechsel der Woche', lead: 'Alle wichtigen Transfers der letzten Tage – wer kommt, wer geht und was die Deals kosten.', body, tone: 'ok' });
+  return addArticle(world, { type: 'transfer', paper, author: pick(rng, PAPER_INFO[paper].authors), style: PAPER_INFO[paper].style, kicker: '💸 Transfer-Ticker', player: big.playerId, club: big.to, from: big.from, title: big.fee ? `${big.name} für ${money(big.fee)} – der Transfermarkt brodelt` : 'Bewegung auf dem Transfermarkt: Die Wechsel der Woche', lead: 'Alle wichtigen Transfers der letzten Tage – wer kommt, wer geht und was die Deals kosten.', body, tone: 'ok' });
 }
 
 function writeTransferAnalysis(world, rng) {
@@ -506,7 +507,7 @@ function writeTransferAnalysis(world, rng) {
     to?.ai ? `Für ${to.ai.coach?.name || 'den Trainer'} ist ${ln(p)} ein Wunschspieler – ${to.ai.philosophy === 'ausbildung' ? 'passend zur Philosophie, jungen Spielern eine Bühne zu geben' : to.ai.philosophy === 'star' ? 'der nächste Star für ein ohnehin glänzendes Ensemble' : 'er soll sofort weiterhelfen'}.` : `Der Druck auf ${world.manager?.name || 'den Trainer'} wächst: Dieser Transfer muss einschlagen.`,
     from ? `${from.short} kassiert kräftig – und muss die Lücke nun schnell schließen.` : '',
   ].filter(Boolean);
-  return addArticle(world, { type: 'analyse', paper: 'Kicker-Express', author: pick(rng, PAPER_INFO['Kicker-Express'].authors), style: 'stats', kicker: record ? '🏆 Rekord-Transfer' : '🔍 Transfer-Analyse', title: `${record ? 'Rekord! ' : ''}Lohnt sich der ${money(t.fee)}-Deal für ${to?.short}?`, lead: `Zahlen, Fakten, Einschätzung: Was ${t.name} seinem neuen Klub bringt.`, body, tone: 'ok', player: t.playerId });
+  return addArticle(world, { type: 'analyse', paper: 'Kicker-Express', author: pick(rng, PAPER_INFO['Kicker-Express'].authors), style: 'stats', kicker: record ? '🏆 Rekord-Transfer' : '🔍 Transfer-Analyse', club: t.to, from: t.from, title: `${record ? 'Rekord! ' : ''}Lohnt sich der ${money(t.fee)}-Deal für ${to?.short}?`, lead: `Zahlen, Fakten, Einschätzung: Was ${t.name} seinem neuen Klub bringt.`, body, tone: 'ok', player: t.playerId });
 }
 
 function writeCoachCarousel(world, rng) {
@@ -519,7 +520,7 @@ function writeCoachCarousel(world, rng) {
     ...moves.slice(1).map((m) => `• ${world.clubs[m.club].short}: ${m.out || '?'} raus, ${m.in} rein`),
     `In dieser Saison gab es bereits ${world.sackings || moves.length} Trainerwechsel im Spiel – das Karussell dreht sich schneller denn je.`,
   ];
-  return addArticle(world, { type: 'trainer', paper: 'Fußball Heute', author: pick(rng, PAPER_INFO['Fußball Heute'].authors), style: 'national', kicker: '🎠 Trainerkarussell', title: `Aus für ${m0.out || 'den Trainer'} – ${m0.in} übernimmt bei ${c0.short}`, lead: 'Wer gehen musste, wer kommt und wer als Nächstes zittern muss.', body, tone: 'crisis' });
+  return addArticle(world, { type: 'trainer', paper: 'Fußball Heute', author: pick(rng, PAPER_INFO['Fußball Heute'].authors), style: 'national', kicker: '🎠 Trainerkarussell', club: c0.id, coach: m0.in, title: `Aus für ${m0.out || 'den Trainer'} – ${m0.in} übernimmt bei ${c0.short}`, lead: 'Wer gehen musste, wer kommt und wer als Nächstes zittern muss.', body, tone: 'crisis' });
 }
 
 function writeHotSeat(world, rng) {
@@ -529,7 +530,7 @@ function writeHotSeat(world, rng) {
   if (!c) return null;
   const t = computeTable(L), rank = t.findIndex((r) => r.id === c.id) + 1, row = t[rank - 1];
   const coach = c.ai.coach?.name || 'der Trainer';
-  return addArticle(world, { type: 'krise', paper: 'Der Ballblick', author: pick(rng, PAPER_INFO['Der Ballblick'].authors), style: 'boulevard', kicker: '🔥 Krisen-Alarm', title: `${coach.toUpperCase()} WACKELT! ${c.short.toUpperCase()} IN DER KRISE`, lead: `Platz ${rank}, ${row?.pts ?? 0} Punkte – bei ${c.name} brennt der Baum.`, body: [`Die Form der letzten Wochen: ${(row?.form || []).slice(-5).join(' ') || '–'}. Im Umfeld wird schon offen über Nachfolger diskutiert.`, `Nach Ballblick-Informationen hat die Vereinsführung ${coach} intern ein Ultimatum gestellt. Die nächsten zwei Spiele könnten entscheidend sein.`, `Gehandelt werden bereits Namen wie ${(world.coachPool || []).filter((x) => x.real).slice(0, 2).map((x) => x.name).join(' und ') || 'mehrere vereinslose Trainer'}.`], tone: 'crisis' });
+  return addArticle(world, { type: 'krise', paper: 'Der Ballblick', author: pick(rng, PAPER_INFO['Der Ballblick'].authors), style: 'boulevard', kicker: '🔥 Krisen-Alarm', club: c.id, coach, title: `${coach.toUpperCase()} WACKELT! ${c.short.toUpperCase()} IN DER KRISE`, lead: `Platz ${rank}, ${row?.pts ?? 0} Punkte – bei ${c.name} brennt der Baum.`, body: [`Die Form der letzten Wochen: ${(row?.form || []).slice(-5).join(' ') || '–'}. Im Umfeld wird schon offen über Nachfolger diskutiert.`, `Nach Ballblick-Informationen hat die Vereinsführung ${coach} intern ein Ultimatum gestellt. Die nächsten zwei Spiele könnten entscheidend sein.`, `Gehandelt werden bereits Namen wie ${(world.coachPool || []).filter((x) => x.real).slice(0, 2).map((x) => x.name).join(' und ') || 'mehrere vereinslose Trainer'}.`], tone: 'crisis' });
 }
 
 function writeScorerRace(world, rng) {
@@ -538,7 +539,7 @@ function writeScorerRace(world, rng) {
   const sc = leagueScorers(world, L, 6);
   if (sc.length < 3 || sc[0].stats.goals < 4) return null;
   const [a, b] = sc;
-  return addArticle(world, { type: 'torjaeger', paper: 'Kicker-Express', author: pick(rng, PAPER_INFO['Kicker-Express'].authors), style: 'stats', kicker: '👟 Kampf um die Torjägerkanone', title: a.stats.goals - b.stats.goals >= 3 ? `${ln(a)} enteilt – ${a.stats.goals} Tore nach ${world.week} Spieltagen` : `Kopf-an-Kopf: ${ln(a)} gegen ${ln(b)}`, lead: `Wer holt die Kanone in der ${L.name}? Die Jagd im Überblick.`, body: [sc.map((p, i) => `${i + 1}. ${nm(p)} (${world.clubs[p.clubId].short}) – ${p.stats.goals} Tore in ${p.stats.apps} Spielen`).join('\n'), `Quote des Spitzenreiters: ein Tor alle ${Math.round((a.stats.apps * 90) / Math.max(1, a.stats.goals))} Minuten.`], tone: 'ok', player: a.id });
+  return addArticle(world, { type: 'torjaeger', paper: 'Kicker-Express', author: pick(rng, PAPER_INFO['Kicker-Express'].authors), style: 'stats', kicker: '👟 Kampf um die Torjägerkanone', badge: `${a.stats.goals} Tore`, title: a.stats.goals - b.stats.goals >= 3 ? `${ln(a)} enteilt – ${a.stats.goals} Tore nach ${world.week} Spieltagen` : `Kopf-an-Kopf: ${ln(a)} gegen ${ln(b)}`, lead: `Wer holt die Kanone in der ${L.name}? Die Jagd im Überblick.`, body: [sc.map((p, i) => `${i + 1}. ${nm(p)} (${world.clubs[p.clubId].short}) – ${p.stats.goals} Tore in ${p.stats.apps} Spielen`).join('\n'), `Quote des Spitzenreiters: ein Tor alle ${Math.round((a.stats.apps * 90) / Math.max(1, a.stats.goals))} Minuten.`], tone: 'ok', player: a.id });
 }
 
 function writeWindowNews(world, rng) {
@@ -563,13 +564,32 @@ function writeStaffStory(world, rng) {
   const me = world.clubs[world.userClubId];
   const a = world.staff?.members?.assistant?.name || REAL_ASSISTANTS[me.short]?.[0];
   if (!a) return null;
-  return addArticle(world, { type: 'interview', paper: 'Abendpost Sport', author: pick(rng, PAPER_INFO['Abendpost Sport'].authors), style: 'lokal', kicker: '🎙️ Hinter den Kulissen', title: `Co-Trainer ${a}: „Wir arbeiten jeden Tag an Details“`, lead: `Er steht selten im Rampenlicht, ist aber aus dem Trainerteam von ${me.short} nicht wegzudenken.`, body: [`Frage: Wie sieht Ihr Alltag aus? – ${a}: „Videoanalyse am Morgen, Standards am Nachmittag. Die Jungs ziehen super mit.“`, `Frage: Was ist in dieser Saison drin? – ${a}: „Wir schauen von Spiel zu Spiel. Aber die Mannschaft hat mehr Potenzial, als viele denken.“`], tone: 'ok' });
+  return addArticle(world, { type: 'interview', paper: 'Abendpost Sport', author: pick(rng, PAPER_INFO['Abendpost Sport'].authors), style: 'lokal', kicker: '🎙️ Hinter den Kulissen', coach: a, club: me.id, title: `Co-Trainer ${a}: „Wir arbeiten jeden Tag an Details“`, lead: `Er steht selten im Rampenlicht, ist aber aus dem Trainerteam von ${me.short} nicht wegzudenken.`, body: [`Frage: Wie sieht Ihr Alltag aus? – ${a}: „Videoanalyse am Morgen, Standards am Nachmittag. Die Jungs ziehen super mit.“`, `Frage: Was ist in dieser Saison drin? – ${a}: „Wir schauen von Spiel zu Spiel. Aber die Mannschaft hat mehr Potenzial, als viele denken.“`], tone: 'ok' });
+}
+
+// v9.1 Reallife-Ticker: real stories of 2026/27 during the first weeks of a 2026 career
+export function writeRealNews(world) {
+  if (world.userClubId == null || world.season !== 2026) return 0;
+  const M = ensureNewsroom(world);
+  M.realSeen ||= [];
+  const byShort = {}; for (const c of Object.values(world.clubs)) byShort[c.short] ||= c;
+  let n = 0;
+  REAL_NEWS.forEach((r, i) => {
+    if (r.week > world.week || M.realSeen.includes(i)) return;
+    M.realSeen.push(i);
+    const club = r.club ? byShort[r.club] : null;
+    const pl = r.player ? Object.values(world.players).find((p) => `${p.firstName} ${p.lastName}` === r.player) : null;
+    addArticle(world, { type: 'welt', paper: 'Fußball Heute', author: PAPER_INFO['Fußball Heute'].authors[i % 3], style: 'national', kicker: r.kicker, title: r.title, lead: r.lead, body: r.body, tone: 'ok', club: club?.id, player: pl?.id, coach: r.coach, nation: r.nation });
+    n++;
+  });
+  return n;
 }
 
 // called once a week after the week counter moved on
 export function weeklyNewsroom(world, rng) {
   if (world.userClubId == null) return;
   const M = ensureNewsroom(world);
+  writeRealNews(world);
   if (world.week >= 1) writeRoundup(world, rng);
   const wk = world.week;
   const features = [

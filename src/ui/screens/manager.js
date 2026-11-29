@@ -13,6 +13,8 @@ import { openArticle } from './media.js';
 import { fmtBorn } from '../../data/births.js';
 import { deadlineBanner } from './deadline.js';
 import { cardTier, tierLegend } from '../cardTier.js';
+import { pressPhoto, matchPoster } from '../pressPhoto.js';
+import { ensureNewsroom, writeRealNews } from '../../manager/newsroom.js';
 import { crest, esc, money, flag, nationName, pname, shortName, ratingClass, portrait, bar, modal, toast, confirmDialog, coachFace } from '../dom.js';
 import { transferActions } from './transfers.js';
 
@@ -69,7 +71,7 @@ export function dashboardScreen(app, el) {
       <div class="card next-match" style="--h1:${H?.colors.primary || '#333'};--a1:${A?.colors.primary || '#333'}">
         <div class="matchday-strip"></div>
         <h3>⚽ Nächstes Spiel</h3>
-        ${fx ? `<div class="vs"><div>${crest(H, 64)}<strong>${esc(H.short)}</strong><small>${esc(H.name)}</small></div><div class="mid">VS</div><div>${crest(A, 64)}<strong>${esc(A.short)}</strong><small>${esc(A.name)}</small></div></div>
+        ${fx ? `${matchPoster(w, H, A, { label: fx.cup ? cupById(w, fx.cup).name : `${L.name} · ${w.week + 1}. Spieltag`, sub: `${H.stadium.name}` })}
           <div class="chips"><span class="chip">${fx.cup ? `🏆 ${esc(cupById(w, fx.cup).name)} · ${esc(fx.group ? `Gruppe ${fx.group}` : cupById(w, fx.cup).rounds[fx.round].name)}` : `${esc(L.name)} · Spieltag ${w.week + 1}`}</span><span class="chip">${fx.h === club.id ? '🏠 Heimspiel' : '✈️ Auswärts'}</span><span class="chip">${table.some((r) => r.id === opp.id) ? `Gegner Platz ${table.findIndex((r) => r.id === opp.id) + 1}` : `Gegner aus ${esc(w.leagues.find((l) => l.id === opp.leagueId)?.name || '')}`} · Stärke ${Math.round(teamStrength(opp, w.players))}</span></div>
           <div class="row-actions center"><button class="btn primary lg" id="go-md">${isMatchToday(w) ? 'Zum Spieltag ▶' : `📅 Noch ${daysToMatch(w) ?? '–'} Tag(e) · Kalender ▶`}</button></div>`
           : isUserSeasonOver(w) ? `<p>Alle Saisonspiele sind absolviert.</p><button class="btn primary" id="go-end">Saison abschließen</button>` : '<p>Spielfrei an diesem Spieltag.</p><button class="btn primary" id="go-md">Spieltag simulieren</button>'}
@@ -88,6 +90,7 @@ export function dashboardScreen(app, el) {
         ${w.transfer?.offers?.length ? `<button class="btn sm" data-nav2="transfers">📨 ${w.transfer.offers.length} Angebot(e) prüfen</button>` : ''}</div>
       <div class="card"><h3>⭐ Schlüsselspieler</h3>${top.map((p) => `<div class="mini-player" data-p="${p.id}">${portrait(p, club, 36)}<span>${esc(shortName(p))}<br><small>${p.pos} · ${p.stats.goals} Tore · ${p.stats.assists} Vorl.</small></span><b class="${ratingClass(p.ovr)}" style="font-family:var(--display);font-size:1.4rem">${p.ovr}</b></div>`).join('')}</div>
     </div>
+    ${homeNews(w)}
     <div class="grid-2">
       <div class="card"><h3>🧭 Stimmung im Verein</h3>
         <div class="kv"><span>Vorstand</span><b>${mood.board} · ${moodTxt(mood.board)}</b></div>${meter(mood.board)}
@@ -132,6 +135,7 @@ export function dashboardScreen(app, el) {
   el.querySelector('#go-end')?.addEventListener('click', () => app.go('seasonEnd'));
   el.querySelector('#to-prep')?.addEventListener('click', () => app.go('prep'));
   el.querySelectorAll('[data-nav2]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); app.go(b.dataset.nav2); }));
+  el.querySelectorAll('.hn-item[data-art]').forEach((b) => b.addEventListener('click', () => openArticle(w, +b.dataset.art)));
   el.querySelectorAll('.home-press[data-art]').forEach((b) => b.addEventListener('click', () => openArticle(w, +b.dataset.art)));
   el.querySelectorAll('[data-p]').forEach((d) => d.addEventListener('click', () => playerModal(app, w.players[d.dataset.p])));
 }
@@ -231,6 +235,15 @@ function radar(p) {
   return `<svg viewBox="-28 -6 256 196" class="radar">${rings}<polygon points="${shape}" fill="rgba(61,220,132,.28)" stroke="#3ddc84" stroke-width="2"/>${labels}</svg>`;
 }
 
+
+// v9.1: the latest newspaper stories with press photos on the home screen
+function homeNews(w) {
+  writeRealNews(w);
+  const arts = (ensureNewsroom(w).articles || []).slice(0, 4);
+  if (!arts.length) return '';
+  return `<div class="card home-news"><div class="row-between"><h3>📰 Aus der Zeitung</h3><button class="btn ghost sm" data-nav2="media">Alle Artikel →</button></div>
+    <div class="hn-grid">${arts.map((a) => `<button class="hn-item" data-art="${a.id}">${pressPhoto(w, a, 'teaser')}<small>${esc(a.paper)} · ${esc(a.kicker || '')}</small><b>${esc(a.title)}</b></button>`).join('')}</div></div>`;
+}
 
 export function playerModal(app, p, { onChange } = {}) {
   const w = app.world;

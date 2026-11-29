@@ -3,6 +3,7 @@ import { registerCustomClubs } from '../data/customRegistry.js';
 import { RNG } from '../core/rng.js';
 import { applyBirthdates } from '../data/births.js';
 import { applyRealCoaches } from './clubAI.js';
+import { REAL_FORM } from '../data/realNews.js';
 import { addRealPlayers } from '../data/generator.js';
 import { ensureEconomy } from './economy.js';
 import { ensureTraining } from './training.js';
@@ -32,6 +33,14 @@ export function migrateWorld(world) {
   registerCustomClubs(world);
   applyRealCoaches(world); // v9.0.7
   addRealPlayers(world); // v9.0.7: players from the sportschau squad pages that were missing
+  if (!world.realForm91) { // v9.1: real form of the clubs (end of November 2026) for new careers
+    world.realForm91 = true;
+    if (world.season === 2026 && !(world.week > 0)) for (const c of Object.values(world.clubs)) {
+      const v = REAL_FORM[c.short]; if (!v) continue;
+      for (const id of c.squad) { const p = world.players[id]; if (!p) continue; p.morale = Math.max(5, Math.min(99, (p.morale ?? 60) + v * 9)); p.form = Math.max(5, Math.min(99, (p.form ?? 50) + v * 7)); }
+      if (v < 0 && c.ai) c.ai.pressure = Math.max(c.ai.pressure || 0, -v * 0.45);
+    }
+  }
   const rng = new RNG((world.seed || 1) + 99);
   for (const club of Object.values(world.clubs)) {
     const league = world.leagues.find((l) => l.id === club.leagueId);
