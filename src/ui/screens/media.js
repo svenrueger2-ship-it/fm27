@@ -9,7 +9,7 @@ import { ensureNewsroom, PAPER_INFO, MGR_POSTS, managerPost, canPostThisWeek } f
 import { newRng } from '../../manager/season.js';
 
 const sl = (s) => `${s}/${String((s + 1) % 100).padStart(2, '0')}`;
-const TYPE = { match: '⚽ Spielbericht', rundschau: '📋 Rundschau', kolumne: '🖋️ Kolumne', interview: '🎙️ Interview', portrait: '🌱 Porträt', boulevard: '⭐ Boulevard', umfrage: '📊 Umfrage', elf: '⭐ Elf des Spieltags', geruecht: '🔎 Gerüchte', saison: '📅 Saisonbilanz', transfer: '💸 Transfer-Ticker', welt: '🌍 Reallife', analyse: '🔍 Transfer-Analyse', trainer: '🎠 Trainerkarussell', krise: '🔥 Krise', torjaeger: '👟 Torjäger', fenster: '🪟 Transferfenster', bilanz: '🔒 Transferbilanz', deadline: '⏰ Deadline Day' };
+const TYPE = { match: '⚽ Spielbericht', rundschau: '📋 Rundschau', kolumne: '🖋️ Kolumne', interview: '🎙️ Interview', portrait: '🌱 Porträt', boulevard: '⭐ Boulevard', umfrage: '📊 Umfrage', elf: '⭐ Elf des Spieltags', geruecht: '🔎 Gerüchte', saison: '📅 Saisonbilanz', transfer: '💸 Transfer-Ticker', welt: '🌍 Reallife', potm: '🏅 Spieler des Monats', analyse: '🔍 Transfer-Analyse', trainer: '🎠 Trainerkarussell', krise: '🔥 Krise', torjaeger: '👟 Torjäger', fenster: '🪟 Transferfenster', bilanz: '🔒 Transferbilanz', deadline: '⏰ Deadline Day' };
 const fmtK = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mio.' : n >= 1e4 ? Math.round(n / 1000) + ' Tsd.' : (n || 0).toLocaleString('de-DE'));
 const grade = (g) => g.toFixed(1).replace('.', ',');
 const gCls = (g) => (g <= 2 ? 'g-top' : g <= 3 ? 'g-ok' : g <= 4 ? 'g-mid' : 'g-bad');
@@ -76,7 +76,7 @@ export function mediaScreen(app, el) {
               <h4>Meinung & Menschen</h4>${col(['kolumne', 'interview', 'portrait']).map((a) => teaser(a)).join('') || '<p class="small muted">Bald mehr.</p>'}
               <h4>🌍 Reallife-Ticker</h4>${col(['welt']).map((a) => teaser(a)).join('') || '<p class="small muted">Echte Fußball-News erscheinen in der Saison 2026/27.</p>'}
               <h4>💸 Transfermarkt</h4>${col(['transfer', 'analyse', 'fenster', 'bilanz', 'deadline']).map((a) => teaser(a)).join('') || '<p class="small muted">Noch keine Wechsel – sobald das Transferfenster aufgeht, berichten wir.</p>'}
-              <h4>🎠 Trainer & Krisen</h4>${col(['trainer', 'krise', 'torjaeger']).map((a) => teaser(a)).join('') || '<p class="small muted">Alles ruhig an den Seitenlinien.</p>'}
+              <h4>🎠 Trainer & Krisen</h4>${col(['potm', 'trainer', 'krise', 'torjaeger']).map((a) => teaser(a)).join('') || '<p class="small muted">Alles ruhig an den Seitenlinien.</p>'}
               <h4>Leute & Gerüchte</h4>${col(['boulevard', 'geruecht', 'umfrage', 'elf']).map((a) => teaser(a)).join('') || '<p class="small muted">Bald mehr.</p>'}
               ${custom.length ? `<h4>✍️ Eigene Artikel</h4>${custom.map((h) => `<article class="np-teaser"><small>${esc(h.paper)}</small><h3 class="tone-${h.tone}">${esc(h.title)}</h3><p>${esc((h.body || h.sub || '').slice(0, 140))}</p></article>`).join('')}` : ''}
             </aside>
@@ -94,7 +94,12 @@ export function mediaScreen(app, el) {
       const trends = Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const can = canPostThisWeek(w);
       const post = (f) => `<div class="post ${f.kind}${f.mine ? ' mine' : ''}"><div class="ava">${f.kind === 'press' ? '📰' : f.kind === 'manager' ? '👔' : f.kind === 'player' ? '⚽' : f.club != null && w.clubs[f.club] ? crest(w.clubs[f.club], 30) : '👤'}</div><div class="post-b"><b>${esc(f.name)}</b>${f.verified ? ' <span class="ver">✔</span>' : ''} <small class="muted">${esc(f.user)} · Woche ${f.week + 1}</small>
-        <p>${esc(f.text).replace(/\n/g, '<br>').replace(/(#[\wÄÖÜäöüß]+)/g, '<span class="htag">$1</span>')}</p>${f.photo ? '<div class="post-photo">📸</div>' : ''}
+        <p>${esc(f.text).replace(/\n/g, '<br>').replace(/(#[\wÄÖÜäöüß]+)/g, '<span class="htag">$1</span>')}</p>${(() => { // v9.2: real pictures in the feed
+          const art = (f.img ?? f.article) != null ? M.articles.find((x) => x.id === (f.img ?? f.article)) : null;
+          if (art) return `<div class="post-img">${pressPhoto(w, art, 'teaser')}</div>`;
+          if (f.photo && f.pid != null && w.players[f.pid]) return `<div class="post-img">${pressPhoto(w, { id: f.pid, type: 'boulevard', player: f.pid, paper: f.name }, 'teaser')}</div>`;
+          return f.photo ? '<div class="post-photo">📸</div>' : '';
+        })()}
         <small class="muted post-act">❤️ ${fmtK(f.likes)}${f.shares ? ` · 🔁 ${fmtK(f.shares)}` : ''}${f.replies?.length ? ` · 💬 ${f.replies.length}` : ''}${f.article ? ` · <a href="#" data-art="${f.article}">Artikel lesen</a>` : ''}</small>
         ${(f.replies || []).map((r) => `<div class="reply ${r.rival ? 'rival' : ''}"><b>${esc(r.name)}</b> <small class="muted">${esc(r.user)}</small><p>${esc(r.text)}</p><small class="muted">❤️ ${fmtK(r.likes)}</small></div>`).join('')}</div></div>`;
       body = `<div class="grid-2 social-grid"><div class="feed">${M.feed.slice(0, 45).map(post).join('') || '<p class="muted">Noch keine Beiträge.</p>'}</div>

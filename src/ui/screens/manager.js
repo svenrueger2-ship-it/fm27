@@ -14,6 +14,7 @@ import { fmtBorn } from '../../data/births.js';
 import { deadlineBanner } from './deadline.js';
 import { cardTier, tierLegend } from '../cardTier.js';
 import { pressPhoto, matchPoster } from '../pressPhoto.js';
+import { pitchGraphic, podium, coachTile } from '../graphics.js';
 import { ensureNewsroom, writeRealNews } from '../../manager/newsroom.js';
 import { crest, esc, money, flag, nationName, pname, shortName, ratingClass, portrait, bar, modal, toast, confirmDialog, coachFace } from '../dom.js';
 import { transferActions } from './transfers.js';
@@ -293,10 +294,48 @@ export function playerModal(app, p, { onChange } = {}) {
   m.el.querySelector('#pp-club')?.addEventListener('click', () => { m.close(); clubModal(app, club, { onPlayer: (q) => playerModal(app, q, { onChange }) }); });
 }
 
+// v9.2 Liga-Zentrale: leader banner, podiums, team of the season, coaches and the biggest transfers – with photos
+function seasonXI(w, L) {
+  const pool = L.clubIds.flatMap((cid) => w.clubs[cid].squad.map((id) => w.players[id])).filter((p) => p && !p.loan);
+  const sc = (p) => (p.stats.apps >= 2 ? (p.stats.rating || 6.5) * 10 + p.stats.goals * 1.5 + p.stats.assists : 0) + p.ovr * 0.45 + (p.form ?? 50) * 0.08;
+  const slots = [['TW'], ['LV', 'LM'], ['IV'], ['IV'], ['RV', 'RM'], ['DM', 'ZM'], ['ZM', 'OM'], ['OM', 'ZM'], ['LA', 'LM'], ['ST'], ['RA', 'RM']];
+  const used = new Set(), xi = [];
+  for (const ok of slots) { const p = pool.filter((x) => ok.includes(x.pos) && !used.has(x.id)).sort((a, b) => sc(b) - sc(a))[0]; if (p) { used.add(p.id); xi.push({ p, club: w.clubs[p.clubId], label: p.stats.apps >= 2 && p.stats.rating > 0 ? p.stats.rating.toFixed(1).replace('.', ',') : p.ovr }); } }
+  return xi;
+}
+function leagueHub(w, L, t, scorers) {
+  const lead = w.clubs[t[0].id], sec = t[1] && w.clubs[t[1].id];
+  const all = L.clubIds.flatMap((cid) => w.clubs[cid].squad.map((id) => w.players[id])).filter(Boolean);
+  const it = (p, v, u) => ({ p, club: w.clubs[p.clubId], value: v, unit: u });
+  const goals = scorers.slice(0, 3).map((p) => it(p, p.stats.goals, 'Tore'));
+  const ast = all.filter((p) => p.stats.assists > 0).sort((a, b) => b.stats.assists - a.stats.assists).slice(0, 3).map((p) => it(p, p.stats.assists, 'Vorlagen'));
+  const rat = all.filter((p) => p.stats.apps >= 3 && p.stats.rating > 0).sort((a, b) => b.stats.rating - a.stats.rating).slice(0, 3).map((p) => it(p, p.stats.rating.toFixed(1).replace('.', ','), 'Ø Note'));
+  const stars = all.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 3).map((p) => it(p, p.ovr, 'Stärke'));
+  const ids = new Set(L.clubIds);
+  const tr = (w.transfer?.history || []).filter((x) => x.season === w.season && (ids.has(x.to) || ids.has(x.from)) && x.fee > 0).sort((a, b) => b.fee - a.fee).slice(0, 6);
+  const topScorer = scorers[0] || all.filter((p) => p.clubId === lead.id).sort((a, b) => b.ovr - a.ovr)[0];
+  const coachOf = (c) => (c.id === w.userClubId ? (isDirector(w) ? w.coach?.name : w.manager?.name && w.manager.name !== 'Manager' ? w.manager.name : 'Du') : c.ai?.coach?.name) || '–';
+  return `<div class="lhub">
+    <div class="lh-hero" style="--c1:${lead.colors.primary};--c2:${lead.colors.secondary}" data-club="${lead.id}">
+      <div class="lh-bg"></div><div class="lh-wm">${crest(lead, 300)}</div>
+      <div class="lh-txt"><small>${esc(L.name)} · ${w.week ? `nach ${Math.min(w.week, L.fixtures.length)} Spieltagen` : 'vor dem 1. Spieltag'}</small><h2>${w.week ? 'Tabellenführer' : 'Topfavorit'}: ${esc(lead.name)}</h2>
+        <div class="lh-kpis"><div><b>${t[0].pts}</b><small>Punkte</small></div><div><b>${t[0].gf}:${t[0].ga}</b><small>Tore</small></div><div><b>${sec ? `+${t[0].pts - t[1].pts}` : '–'}</b><small>Vorsprung</small></div><div><b>${(t[0].form || []).slice(-5).map((f) => `<i class="fd fd-${f}"></i>`).join('') || '–'}</b><small>Form</small></div></div>
+        <p>👔 ${esc(coachOf(lead))}</p></div>
+      ${topScorer ? `<div class="lh-star" data-p="${topScorer.id}">${portrait(topScorer, w.clubs[topScorer.clubId], 170)}<span>${esc(topScorer.lastName)}<small>${topScorer.stats.goals ? `${topScorer.stats.goals} Tore` : `Stärke ${topScorer.ovr}`}</small></span></div>` : ''}
+    </div>
+    <div class="lh-podiums">${goals.length >= 3 ? podium(goals, '👟 Torjäger') : podium(stars, '⭐ Die Stars der Liga')}${ast.length >= 3 ? podium(ast, '🎯 Vorlagen') : ''}${rat.length >= 3 ? podium(rat, '📈 Beste Noten') : ''}</div>
+    <div class="grid-2">
+      <div class="card">${pitchGraphic(seasonXI(w, L), { title: w.week >= 3 ? 'Elf der Saison' : 'Elf der Liga', sub: w.week >= 3 ? 'Nach Noten, Toren und Vorlagen' : 'Die stärksten Spieler nach Position', size: 54 })}</div>
+      <div class="card"><h3>👔 Die Trainer der ${esc(L.name)}</h3><div class="coach-grid">${t.map((r) => { const c = w.clubs[r.id]; return coachTile(coachOf(c), c, c.ai?.pressure > 1.2 ? ' · 🔥 wackelt' : ''); }).join('')}</div></div>
+    </div>
+    ${tr.length ? `<div class="card"><h3>💸 Die teuersten Transfers der Saison</h3><div class="lh-transfers">${tr.map((x) => { const p = w.players[x.playerId]; const to = w.clubs[x.to], fr = w.clubs[x.from]; return `<div class="lh-tr" ${p ? `data-p="${p.id}"` : ''}>${p ? portrait(p, to, 64) : ''}<span><b>${esc(x.name)}</b><small>${fr ? crest(fr, 14) + ' ' + esc(fr.short) : 'vereinslos'} ➜ ${crest(to, 14)} ${esc(to.short)}</small></span><strong>${money(x.fee)}</strong></div>`; }).join('')}</div></div>` : ''}
+  </div>`;
+}
+
 export function leagueScreen(app, el) {
   const w = app.world;
   let lid = app.leagueTab || app.club.leagueId;
-  let view = 'table';
+  let view = app.leagueView || 'hub';
   const draw = () => {
     const L = w.leagues.find((l) => l.id === lid);
     const t = computeTable(L);
@@ -305,8 +344,9 @@ export function leagueScreen(app, el) {
     const scorers = L.clubIds.flatMap((cid) => w.clubs[cid].squad.map((id) => w.players[id])).filter((p) => p.stats.goals > 0).sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists).slice(0, 15);
     el.innerHTML = `<div class="page">
       <div class="tabs">${w.leagues.map((l) => `<button data-l="${l.id}" class="${l.id === lid ? 'active' : ''}">${esc(l.name)}</button>`).join('')}</div>
-      <div class="tabs small">${[['table', 'Tabelle'], ['fixtures', 'Spielplan'], ['scorers', 'Torjäger']].map(([v, l]) => `<button data-v="${v}" class="${v === view ? 'active' : ''}">${l}</button>`).join('')}</div>
-      <div class="card table-wrap">${view === 'table' ? `<table class="tbl league"><thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th><th>Form</th></tr></thead><tbody>
+      <div class="tabs small">${[['hub', '🏟️ Liga-Zentrale'], ['table', 'Tabelle'], ['fixtures', 'Spielplan'], ['scorers', 'Torjäger']].map(([v, l]) => `<button data-v="${v}" class="${v === view ? 'active' : ''}">${l}</button>`).join('')}</div>
+      ${view === 'hub' ? leagueHub(w, L, t, scorers) : ''}
+      <div class="card table-wrap" ${view === 'hub' ? 'hidden' : ''}>${view === 'table' ? `<table class="tbl league"><thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th><th>Form</th></tr></thead><tbody>
         ${t.map((r, i) => { const c = w.clubs[r.id]; const R = PROMO_RULES[L.id] || {};
           const up = L.tier === 1 ? 4 : (R.up ?? L.promo), down = L.lower ? (R.down ?? L.releg) : 0;
           const zone = i < up ? 'z-up' : (R.playoff === 'playoffs' && i < 6) || (R.playoff === 'relegation' && L.upper && i === up) ? 'z-po' : down && i >= n - down ? 'z-down' : (R.playoff === 'relegation' && L.lower && i === n - down - 1) ? 'z-po' : '';
@@ -317,7 +357,9 @@ export function leagueScreen(app, el) {
       : `<table class="tbl"><thead><tr><th>#</th><th>Spieler</th><th>Verein</th><th>Tore</th><th>Vorl.</th><th>Spiele</th></tr></thead><tbody>${scorers.map((p, i) => `<tr data-p="${p.id}"><td>${i + 1}</td><td>${flag(p.nation)} ${esc(pname(p))}</td><td>${esc(w.clubs[p.clubId].short)}</td><td><b>${p.stats.goals}</b></td><td>${p.stats.assists}</td><td>${p.stats.apps}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Noch keine Tore.</td></tr>'}</tbody></table>`}
       </div></div>`;
     el.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { lid = b.dataset.l; app.leagueTab = lid; app.mdView = null; draw(); }));
-    el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v; draw(); }));
+    el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v; app.leagueView = view; draw(); }));
+    el.querySelectorAll('.lhub [data-p]').forEach((b) => b.addEventListener('click', () => playerModal(app, w.players[b.dataset.p])));
+    el.querySelectorAll('.lhub [data-club]').forEach((b) => b.addEventListener('click', () => clubModal(app, w.clubs[b.dataset.club], { onPlayer: (p) => playerModal(app, p) })));
     el.querySelector('#prev')?.addEventListener('click', () => { app.mdView = Math.max(0, md - 1); draw(); });
     el.querySelector('#next')?.addEventListener('click', () => { app.mdView = Math.min(L.fixtures.length - 1, md + 1); draw(); });
     el.querySelectorAll('tr[data-p]').forEach((tr) => tr.addEventListener('click', () => playerModal(app, w.players[tr.dataset.p])));

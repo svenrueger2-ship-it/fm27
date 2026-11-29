@@ -248,11 +248,11 @@ export function socialAfterMatch(world, m, rng, art) {
   M.followers = Math.max(500, Math.round(M.followers * (1 + growth + rng.range(0, 0.002))));
   // official club account
   const goalsTxt = tl.filter((e) => e.side === side && !e.own).map((e) => `⚽ ${e.minute}' ${ln(world.players[e.player])}`).join('  ');
-  pushFeed(M, { season: world.season, week: world.week, user: clubHandle(me), name: me.name, text: `🔚 ABPFIFF | ${world.clubs[m.h].short} ${m.hg}:${m.ag} ${world.clubs[m.a].short}${goalsTxt ? `\n${goalsTxt}` : ''}\n${d > 0 ? 'DREI PUNKTE! 💪' : d === 0 ? 'Ein Punkt. Weiter geht\'s.' : 'Kopf hoch, wir kommen zurück.'} ${tag}`, likes: scaleLikes(M, rng, 800, 9000), shares: scaleLikes(M, rng, 40, 900), kind: 'club', club: me.id, verified: true, tags: [tag] });
+  pushFeed(M, { season: world.season, week: world.week, user: clubHandle(me), name: me.name, text: `🔚 ABPFIFF | ${world.clubs[m.h].short} ${m.hg}:${m.ag} ${world.clubs[m.a].short}${goalsTxt ? `\n${goalsTxt}` : ''}\n${d > 0 ? 'DREI PUNKTE! 💪' : d === 0 ? 'Ein Punkt. Weiter geht\'s.' : 'Kopf hoch, wir kommen zurück.'} ${tag}`, likes: scaleLikes(M, rng, 800, 9000), shares: scaleLikes(M, rng, 40, 900), kind: 'club', club: me.id, verified: true, tags: [tag], img: art?.id });
   // player accounts
   const scorer = tl.filter((e) => e.side === side && !e.own).map((e) => world.players[e.player]).filter(Boolean);
   const pp = scorer[scorer.length - 1];
-  if (pp) pushFeed(M, { season: world.season, week: world.week, user: playerHandle(pp), name: nm(pp), text: pick(rng, d > 0 ? ['Was für ein Abend! 🙏⚽ Danke an alle, die uns supporten!', 'Für euch. Immer. ❤️', 'Tor. Sieg. Gänsehaut. 🔥', 'Hart gearbeitet für diesen Moment. Weiter! 💪'] : d === 0 ? ['Tor ist schön, der Punkt zu wenig. Wir bleiben dran.', 'Weiter arbeiten. 💯'] : ['Mein Tor zählt nichts ohne Punkte. Wir kommen zurück.']), likes: scaleLikes(M, rng, 900, 25000), kind: 'player', club: me.id, verified: true, photo: true });
+  if (pp) pushFeed(M, { season: world.season, week: world.week, user: playerHandle(pp), name: nm(pp), text: pick(rng, d > 0 ? ['Was für ein Abend! 🙏⚽ Danke an alle, die uns supporten!', 'Für euch. Immer. ❤️', 'Tor. Sieg. Gänsehaut. 🔥', 'Hart gearbeitet für diesen Moment. Weiter! 💪'] : d === 0 ? ['Tor ist schön, der Punkt zu wenig. Wir bleiben dran.', 'Weiter arbeiten. 💯'] : ['Mein Tor zählt nichts ohne Punkte. Wir kommen zurück.']), likes: scaleLikes(M, rng, 900, 25000), kind: 'player', club: me.id, verified: true, photo: true, pid: pp.id });
   const inj = (m.events || []).find((e) => e.type === 'injury' && e.side === side);
   if (inj && world.players[inj.player]) { const p = world.players[inj.player]; pushFeed(M, { season: world.season, week: world.week, user: playerHandle(p), name: nm(p), text: pick(rng, ['Bitter. Aber ich komme stärker zurück. 💪🏻', 'Danke für all die Nachrichten ❤️ Reha startet morgen.', 'Rückschläge gehören dazu. Bis bald auf dem Platz!']), likes: scaleLikes(M, rng, 1500, 20000), kind: 'player', club: me.id, verified: true }); }
   // fans with replies
@@ -567,6 +567,29 @@ function writeStaffStory(world, rng) {
   return addArticle(world, { type: 'interview', paper: 'Abendpost Sport', author: pick(rng, PAPER_INFO['Abendpost Sport'].authors), style: 'lokal', kicker: '🎙️ Hinter den Kulissen', coach: a, club: me.id, title: `Co-Trainer ${a}: „Wir arbeiten jeden Tag an Details“`, lead: `Er steht selten im Rampenlicht, ist aber aus dem Trainerteam von ${me.short} nicht wegzudenken.`, body: [`Frage: Wie sieht Ihr Alltag aus? – ${a}: „Videoanalyse am Morgen, Standards am Nachmittag. Die Jungs ziehen super mit.“`, `Frage: Was ist in dieser Saison drin? – ${a}: „Wir schauen von Spiel zu Spiel. Aber die Mannschaft hat mehr Potenzial, als viele denken.“`], tone: 'ok' });
 }
 
+// v9.2 Spieler des Monats (every 4 match weeks, user's league): goals, assists and grades since the last award
+function writePlayerOfMonth(world) {
+  const me = world.clubs[world.userClubId];
+  const L = world.leagues.find((l) => l.id === me.leagueId);
+  const M = ensureNewsroom(world);
+  const base = M.potmBase || {};
+  const pool = L.clubIds.flatMap((id) => world.clubs[id].squad.map((pid) => world.players[pid])).filter((p) => p && p.stats.apps >= 2);
+  const d = (p) => { const b = base[p.id] || [0, 0, 0]; return [p.stats.goals - b[0], p.stats.assists - b[1], p.stats.apps - b[2]]; };
+  const score = (p) => { const [g, a, n] = d(p); return g * 3 + a * 2 + (n > 0 ? (p.stats.rating - 6.5) * 4 : 0) + (p.pos === 'TW' ? 1 : 0); };
+  const win = pool.slice().sort((a, b) => score(b) - score(a))[0];
+  M.potmBase = Object.fromEntries(pool.map((p) => [p.id, [p.stats.goals, p.stats.assists, p.stats.apps]]));
+  if (!win || score(win) <= 2) return null;
+  const [g, a] = d(win), club = world.clubs[win.clubId];
+  (M.potm ||= []).unshift({ season: world.season, week: world.week, id: win.id }); M.potm.length = Math.min(M.potm.length, 20);
+  if (win.clubId === world.userClubId) {
+    (world.reveals ||= []).push({ playerId: win.id, to: win.clubId, from: null, award: 'SPIELER DES MONATS', sub: `${g} Tore · ${a} Vorlagen · Ø ${win.stats.rating.toFixed(1).replace('.', ',')}` });
+    win.morale = Math.min(99, (win.morale ?? 60) + 6);
+  }
+  return addArticle(world, { type: 'potm', paper: 'Kicker-Express', author: PAPER_INFO['Kicker-Express'].authors[world.week % 3], style: 'stats', kicker: '🏅 Spieler des Monats', badge: nm(win), player: win.id, club: club.id,
+    title: `${nm(win)} ist der Spieler des Monats in der ${L.name}`, lead: `${g} Tore, ${a} Vorlagen und eine Durchschnittsnote von ${win.stats.rating.toFixed(1).replace('.', ',')} – niemand war in den letzten Wochen besser.`,
+    body: [`Die Leserinnen und Leser und die Kicker-Express-Redaktion sind sich einig: ${nm(win)} (${posWord(win)}, ${win.age}) von ${club.name} hat die vergangenen vier Spieltage geprägt.`, win.clubId === me.id ? `Ein großer Moment auch für ${me.short}: Die Auszeichnung bleibt im eigenen Verein.` : `Bei ${club.short} hofft man, dass die Form anhält – andere Klubs sollen schon aufmerksam geworden sein.`], tone: 'top' });
+}
+
 // v9.1 Reallife-Ticker: real stories of 2026/27 during the first weeks of a 2026 career
 export function writeRealNews(world) {
   if (world.userClubId == null || world.season !== 2026) return 0;
@@ -597,7 +620,7 @@ export function weeklyNewsroom(world, rng) {
     [wk % 4 === 3, writePoll], [wk >= 2 && wk % 2 === 0, writeTeamOfWeek], [rng.chance(0.4), writeRumourMill],
   ];
   // v9.0.7: transfer market and coach carousel coverage comes first – they only appear when something happened
-  const hot = [[true, writeWindowNews], [true, writeCoachCarousel], [true, writeTransferTicker], [true, writeTransferAnalysis], [wk >= 6 && wk % 3 === 0, writeHotSeat], [wk >= 6 && wk % 5 === 1, writeScorerRace], [rng.chance(0.12), writeStaffStory]];
+  const hot = [[wk >= 4 && wk % 4 === 0, writePlayerOfMonth], [true, writeWindowNews], [true, writeCoachCarousel], [true, writeTransferTicker], [true, writeTransferAnalysis], [wk >= 6 && wk % 3 === 0, writeHotSeat], [wk >= 6 && wk % 5 === 1, writeScorerRace], [rng.chance(0.12), writeStaffStory]];
   let n = 0;
   for (const [on, fn] of hot) if (on && n < 3 && fn(world, rng)) n++;
   for (const [on, fn] of features) if (on && n < 5 && fn(world, rng)) n++;

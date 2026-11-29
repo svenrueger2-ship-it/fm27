@@ -32,6 +32,7 @@ import { refFor, REF_STYLE } from '../../manager/referees.js';
 import { canKonferenz } from './konferenz.js';
 import { preKickoff } from '../reminders.js';
 import { conditions, WEATHER_NAME, TOD_NAME, renderWeather, matchFactors, ensurePitch, pitchLabel } from '../../manager/weather.js';
+import { pitchGraphic } from '../graphics.js';
 import { crest, esc, shortName, ratingClass, toast, bar, flag, modal, portrait, coachFace } from '../dom.js';
 
 export { conditions, WEATHER_NAME } from '../../manager/weather.js';
@@ -93,7 +94,7 @@ export function matchdayScreen(app, el, params = {}) {
       <button class="btn lg ghost" id="talk" ${talkDone(w) || isDirector(w) ? 'disabled' : ''}>🗣️ Kabinenansprache${talkDone(w) ? ' ✓' : ''}</button>
       <button class="btn lg ghost" id="press" ${w.pressWeek === w.week ? 'disabled' : ''}>🎤 Pressekonferenz${pressByStaff ? ' (Co-Trainer) ✓' : w.pressWeek === w.week ? ' ✓' : ''}</button>
     </div>
-    <div class="grid-2"><div class="card"><h3>${esc(H.short)} – Startelf</h3>${lineupList(w, H)}</div><div class="card"><h3>${esc(A.short)} – Startelf</h3>${lineupList(w, A)}</div></div>
+    <div class="grid-2 xi-gfx">${[H, A].map((C) => `<div class="card">${pitchGraphic((C.lineup?.xi || []).map((id) => w.players[id]).filter(Boolean).map((p) => ({ p, club: C, label: p.number || '' })), { title: `Startelf ${C.short}`, sub: `${C.tactic.formation} · ${C.tactic.preset || 'Individuell'}`, club: C, size: 52 })}<details class="xi-list"><summary>Als Liste anzeigen</summary>${lineupList(w, C)}</details></div>`).join('')}</div>
     ${simAheadButton()}
   </div>`;
   bindSimAhead(app, el);
