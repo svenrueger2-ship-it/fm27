@@ -2,6 +2,8 @@
 // 2026). The stories appear in the newspaper during the first weeks of a career that starts in 2026/27.
 // week = game week in which the story is printed; player/club give the press photo.
 export const REAL_NEWS = [
+  { week: 1, club: 'FCB', player: 'Jamal Musiala', kicker: '🌍 Reallife · Lazarett', title: 'Bayerns Krankenakte: Musiala, Díaz und Gnabry fallen aus',
+    lead: 'Der Rekordmeister muss wochenlang auf mehrere Leistungsträger verzichten.', body: ['Jamal Musiala laboriert an einem Muskelfaserriss, Luis Díaz an einem Muskelbündelriss. Auch Serge Gnabry und Michael Olise sind angeschlagen.', 'Dazu kommt Tarek Buchmann mit einer Knieverletzung. Auch international ist die Liste lang: Liverpools Hugo Ekitike (Achillessehne) fehlt monatelang. Alle Ausfälle sind im Spiel übernommen – mit echter Diagnose im Spielerprofil.'] },
   { week: 0, club: 'FCB', kicker: '🌍 Reallife · Bundesliga', title: 'Bayern geht als Doublesieger-Jäger in die Saison – 35. Meistertitel im Gepäck',
     lead: 'Der Rekordmeister hat die Schale verteidigt und startet als Topfavorit.', body: ['Mit dem zweiten Titel in Folge holte der FC Bayern die 35. deutsche Meisterschaft. Trainer Vincent Kompany bleibt an Bord.', 'Neu in der Liga: Die SV Elversberg feiert ihr Bundesliga-Debüt als erster Saarland-Klub seit Jahrzehnten, Schalke 04 ist nach drei Jahren zurück.'] },
   { week: 0, player: 'Leon Goretzka', club: 'AVL', kicker: '🌍 Reallife · Transfer', title: 'Goretzka findet neuen Klub: Aston Villa',
@@ -44,4 +46,13 @@ export const REAL_NEWS = [
 export const REAL_FORM = {
   FCB: 2, FCB2: 2, BSC: 2, GS: 2, PSV: 2, CFC: 2, ATM: 1, RMA: 1, BET: 1, ASM: 1, MID: 1, FCN: 1,
   MUN: -2, CRY: -2, HAC: -2, RCL: -2, WHU: -1, BMG: -1, KSV: -1, KON: -2, WII: -1, ADO: -1, VAL: -1, OSA: -1,
+};
+
+// v11.0 real injuries (status around 10–20 November 2026, club injury lists and dpa reports) – applied to new
+// careers in 2026/27: [weeks out, reason]
+export const REAL_INJURIES = {
+  'Jamal Musiala': [4, 'Muskelfaserriss'], 'Luis Díaz': [4, 'Muskelbündelriss'], 'Michael Olise': [2, 'Muskelverletzung'],
+  'Serge Gnabry': [3, 'Muskelverletzung'], 'Ismael Saibari': [3, 'Knöchelverletzung'], 'Tarek Buchmann': [8, 'Knieverletzung'],
+  'Emre Can': [2, 'Knieverletzung'], 'Giannis Konstantelias': [26, 'Kreuzbandriss'], 'Assan Ouédraogo': [5, 'Schulterverletzung'],
+  'Amadou Onana': [10, 'Knieverletzung'], 'Evan Ferguson': [10, 'Sprunggelenk'], 'Hugo Ekitike': [12, 'Achillessehne'],
 };

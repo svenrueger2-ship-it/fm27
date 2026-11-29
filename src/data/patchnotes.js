@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '11.0.0', date: '29.11.2026', title: 'Das Matchday-&-Vereins-Update',
+    neu: ['Text-Live: Anweisungen direkt von der Seitenlinie – Druck machen, Konter, Ruhe, Hinten dicht', 'Text-Live: Torschuss-Karte auf dem Spielfeld – Tore, gehaltene und verfehlte Schüsse in Teamfarbe', 'Trophäenschrank im Vereinsprofil: echte Meistertitel plus alle Titel, Pokale und Aufstiege deiner Karriere', 'Echte Verletzungen zum Saisonstart (Stand Ende November 2026) – Musiala, Díaz, Olise, Gnabry, Ekitike u. v. m.', 'Spielerprofil zeigt jetzt die Diagnose der Verletzung', 'Echte deutsche Meistertitel für alle deutschen Klubs (Bayern 35, Nürnberg 9, Dortmund 8 …)', 'Reallife-Story zum Bayern-Lazarett in den News'],
+    verbessert: ['Moderner UI-Schliff: weiche Seitenübergänge, gestaffelt einblendende Karten, Hover-Effekte, Tabellen-Highlight', 'Neue Primär-Buttons mit Verlauf und Glow', 'Schönere Scrollbalken und klarer Tastatur-Fokus', 'Fenster blenden sanft ein'],
+    behoben: ['Verletzungsgrund wird nach Genesung sauber entfernt'],
+    geplant: ['Weitere Reallife-Updates im Wochentakt'] },
   {
     version: '10.1.0', date: '29.11.2026', title: 'Neuer Spielmodus: Text-Live',
     neu: [

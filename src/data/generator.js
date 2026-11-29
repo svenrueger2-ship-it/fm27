@@ -11,7 +11,7 @@ import { REAL_SQUADS } from './realSquads.js';
 import { NATION_SKIN } from './nationsExtra.js';
 import { STARS } from './stars.js';
 import { CLUB_INFO } from './clubInfo.js';
-import { CLUB_FOUNDED } from './clubInfoExtra.js';
+import { CLUB_FOUNDED, CLUB_TITLES_DE } from './clubInfoExtra.js';
 import { createCups } from '../manager/cups.js';
 import { updateValues } from '../manager/youth.js';
 import { ensureClubAI } from '../manager/clubAI.js';
@@ -280,7 +280,7 @@ function buildLeague(world, L, rng, clubId) {
         budget: Math.round(Math.pow(rep / 100, 3) * L.tv * 1.6e6 / 1e5) * 1e5 + 500000,
         wageBudget: 0, squad: [], tactic: defaultTactic(rng, rep), lineup: null,
         stats: { titles: 0 }, history: [],
-        info: { founded: CLUB_INFO[short]?.founded ?? CLUB_FOUNDED[short] ?? null, titles: CLUB_INFO[short]?.titles ?? null },
+        info: { founded: CLUB_INFO[short]?.founded ?? CLUB_FOUNDED[short] ?? null, titles: CLUB_INFO[short]?.titles ?? CLUB_TITLES_DE[short] ?? null },
       };
       if (L.women) { club.women = true; if (menShort) club.menShort = menShort; }
       fillSquad(world, club, L, rng, rep, short);

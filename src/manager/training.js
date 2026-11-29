@@ -166,4 +166,5 @@ export function recoverInjury(p, club, rng) {
   if (p.injury <= 0) return;
   p.injury--;
   if (p.injury > 0 && rng.chance((club?.facilities?.medical ?? 2) * 0.06)) p.injury--;
+  if (p.injury <= 0) delete p.injuryText; // v11.0
 }

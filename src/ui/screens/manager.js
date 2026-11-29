@@ -282,7 +282,7 @@ export function playerModal(app, p, { onChange } = {}) {
       <div><small>Vertrag bis</small><b>${w.season + p.contract}</b></div><div><small>Saison</small><b>${p.stats.apps}<em> Sp.</em> · ${p.stats.goals}<em> T.</em> · ${p.stats.assists}<em> V.</em></b></div>
       <div><small>Ø Note</small><b>${p.stats.rating ? p.stats.rating.toFixed(1).replace('.', ',') : '–'}</b></div><div><small>Persönlichkeit</small><b>${esc(p.personality)}</b></div>
     </div>
-    ${p.injury > 0 || p.suspension > 0 ? `<div class="pp-alert">${p.injury > 0 ? `🩹 Verletzt · ${p.injury} Woche(n)` : ''}${p.injury > 0 && p.suspension > 0 ? ' · ' : ''}${p.suspension > 0 ? `🟥 Gesperrt · ${p.suspension} Spiel(e)` : ''}</div>` : ''}
+    ${p.injury > 0 || p.suspension > 0 ? `<div class="pp-alert">${p.injury > 0 ? `🩹 Verletzt${p.injuryText ? ` (${esc(p.injuryText)})` : ''} · ${p.injury} Woche(n)` : ''}${p.injury > 0 && p.suspension > 0 ? ' · ' : ''}${p.suspension > 0 ? `🟥 Gesperrt · ${p.suspension} Spiel(e)` : ''}</div>` : ''}
     <div class="pp-body">
       <div class="pp-card"><h4>Attribute</h4>${!known ? '<p class="tag y" style="display:block;padding:.45rem .6rem;margin-bottom:.5rem">🕵️ Ungescoutet – Werte sind Schätzungen.</p>' : ''}
         ${attrs.map(([k, l]) => { if (known) return `<div class="attr"><span>${l}</span>${bar(p.attrs[k], 99, ratingClass(p.attrs[k]))}<b class="${ratingClass(p.attrs[k])}">${p.attrs[k]}</b></div>`;

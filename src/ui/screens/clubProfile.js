@@ -27,6 +27,7 @@ export function clubModal(app, club, { onPlayer } = {}) {
       <div><small>Teamstärke</small><b>${Math.round(teamStrength(club, w.players))}</b></div>
       <div><small>Kontostand</small><b>${money(club.budget)}</b></div>
     </div>
+    ${trophyCabinet(w, club, hist, info)}
     ${club.ai && club.id !== w.userClubId ? `<div class="cp-ai"><div><small>Vereinsphilosophie</small><b>${esc(PHILOSOPHIES[club.ai.philosophy].label)}</b><span class="muted">${esc(PHILOSOPHIES[club.ai.philosophy].desc)}</span></div>
       <div><small>Cheftrainer</small><b>${coachFace(club.ai.coach.name, 34)} ${esc(club.ai.coach.name)} ${'★'.repeat(club.ai.coach.quality)}</b><span class="muted">${esc(club.ai.coach.style)} · ${esc(club.ai.coach.formation)}${club.ai.pressure > 1.2 ? ' · <b style="color:#ff6b6b">wackelt</b>' : ''}</span></div>
       <div><small>Sucht gerade</small><b>${esc(squadNeeds(w, club).slice(0, 2).map((n) => n.pos).join(', ') || 'nichts Dringendes')}</b><span class="muted">${esc(squadNeeds(w, club)[0]?.reason || 'Kader ist gut besetzt')}</span></div></div>` : ''}
@@ -52,4 +53,20 @@ export function careerHtml(w, p) {
     </tbody></table>
     ${moves.length ? `<h4>Wechsel</h4><ul class="cp-list">${moves.map((x) => `<li>${x.season}/${String((x.season + 1) % 100).padStart(2, '0')} · ${esc(x.from || 'vereinslos')} → <b>${esc(x.to)}</b> · ${x.fee ? money(x.fee) : 'ablösefrei'}</li>`).join('')}</ul>` : ''}
     <p class="muted">Die Karriere wird ab Saison 2026/27 im Spiel aufgezeichnet.</p></div>`;
+}
+
+// v11.0 trophy cabinet: real league titles plus everything won in this career (leagues, cups, promotions)
+export function trophyCabinet(w, club, hist, info = club.info || {}) {
+  const yr = (s) => `${String(s % 100).padStart(2, '0')}/${String((s + 1) % 100).padStart(2, '0')}`;
+  const items = [];
+  for (const h of hist) if (h.champion) items.push({ i: h.tier === 1 ? '🏆' : '🥇', t: h.tier === 1 ? 'Meister' : `${h.league}-Meister`, s: h.season, big: h.tier === 1 });
+  for (const S of w.history || []) for (const c of S.cups || []) if (c.winner === club.id) items.push({ i: '🏅', t: c.name, s: S.season, big: false });
+  for (const h of hist) if (h.moved === 'auf') items.push({ i: '⬆️', t: 'Aufstieg', s: h.season, small: true });
+  items.sort((a, b) => b.s - a.s);
+  const real = info.titles || 0, won = items.filter((x) => !x.small).length;
+  const sub = [info.titles != null ? `${real} Meistertitel in der echten Vereinsgeschichte` : '', won ? `${won} Titel in deiner Karriere` : ''].filter(Boolean).join(' · ');
+  return `<div class="cp-cab"><div class="cab-h"><h4>🏛️ Trophäenschrank</h4><span class="muted">${sub}</span></div>
+    <div class="cab-shelf">${real ? `<div class="cab-t cab-real"><span class="cab-i">🏆</span><b>${real}×</b><small>Meister (real)</small></div>` : ''}
+    ${items.slice(0, 14).map((x) => `<div class="cab-t ${x.big ? 'big' : ''} ${x.small ? 'sm' : ''}"><span class="cab-i">${x.i}</span><b>${esc(x.t)}</b><small>${yr(x.s)}</small></div>`).join('')}
+    ${!real && !items.length ? '<p class="muted">Noch leer – Zeit, das zu ändern!</p>' : ''}</div></div>`;
 }

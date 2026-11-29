@@ -641,7 +641,7 @@ function liveMatch(app, el, params) {
       <div class="tl-left"><div class="tl-pitchwrap"><canvas id="tl-pitch" width="1050" height="680"></canvas><div class="tl-flash" id="tl-flash"></div></div>
         <div class="tl-stats" id="tl-stats"></div></div>
       <div class="tl-right"><div class="tl-head"><b>📻 Live-Ticker</b><span class="tl-min" id="tl-min">0'</span></div><div class="tl-feed" id="tl-feed"></div></div>
-      <div class="tl-ctrl"><button class="btn icon" id="tl-pause">⏸</button>${[1, 2, 4, 8].map((x) => `<button class="btn sm tl-sp ${x === 1 ? 'on' : ''}" data-tsp="${x}">${x}x</button>`).join('')}<button class="btn sm" id="tl-instant">⏭ Ende</button></div></div>`;
+      <div class="tl-ctrl"><button class="btn icon" id="tl-pause">⏸</button>${[1, 2, 4, 8].map((x) => `<button class="btn sm tl-sp ${x === 1 ? 'on' : ''}" data-tsp="${x}">${x}x</button>`).join('')}<button class="btn sm" id="tl-instant">⏭ Ende</button>${userTeam >= 0 ? `<span class="tl-sep"></span>${[['druck', '🔥 Druck machen'], ['konter', '⚡ Konter'], ['ruhe', '🧊 Ruhe'], ['dicht', '🧱 Hinten dicht']].map(([k, l]) => `<button class="btn sm tl-sh" data-tsh="${k}">${l}</button>`).join('')}` : ''}</div></div>`;
     const cv = $('#tl-pitch'), g = cv.getContext('2d');
     const feed = $('#tl-feed');
     const ICON = { goal: '⚽', yellow: '🟨', red: '🟥', sub: '🔁', injury: '🩹', save: '🧤', penalty: '🎯', offside: '🚩', halftime: '⏸️', fulltime: '🏁', miss: '💨', var: '📺', foul: '⚠️', coach: '📋' };
@@ -655,10 +655,12 @@ function liveMatch(app, el, params) {
     };
     add("0'", '🏟️', `Willkommen im ${H.stadium.name}! ${H.name} gegen ${A.name} – gleich geht es los.`, 'tl-big');
     let lastMin = -1, flashT = 0, flashC = '#fff';
+    const shots = []; // v11.0 shot map on the pitch
     engine.on((e) => {
       if (!ICON[e.type]) return;
       const big = e.type === 'goal' || e.type === 'red' || e.type === 'penalty' || (e.type === 'var' && e.overturned);
       add(e.minuteText || '', ICON[e.type], e.text, `tl-e-${e.type}${big ? ' tl-big' : ''}`, e.team ?? null);
+      if (['goal', 'save', 'miss'].includes(e.type) && e.team != null) { const bp = engine.shot?.player?.pos || engine.ball.pos; shots.push({ x: bp.x, z: bp.z, t: e.team, k: e.type, m: e.minuteText }); }
       if (e.type === 'goal') { flashT = 1; flashC = engine.teams[e.team].kit.primary; const f = $('#tl-flash'); f.style.setProperty('--fc', flashC); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
     });
     const W = cv.width, Hh = cv.height, sx = (x) => ((x + 52.5) / 105) * W, sz = (z) => ((z + 34) / 68) * Hh;
@@ -679,6 +681,14 @@ function liveMatch(app, el, params) {
       const b = engine.ball.pos, bx = sx(b.x), bz = sz(b.z);
       const grd = g.createRadialGradient(bx, bz, 10, bx, bz, 220); grd.addColorStop(0, 'rgba(255,255,255,.12)'); grd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.fillRect(0, 0, W, Hh);
       if (flashT > 0) { g.fillStyle = flashC; g.globalAlpha = flashT * 0.35; g.fillRect(0, 0, W, Hh); g.globalAlpha = 1; flashT = Math.max(0, flashT - 0.02); }
+      for (const sh of shots) { // shot map: ⚽ goal, ○ saved, × missed – in the team colour
+        const x = sx(sh.x), z = sz(sh.z), c = KIT[sh.t][0];
+        g.globalAlpha = 0.85; g.lineWidth = 3; g.strokeStyle = c; g.fillStyle = c;
+        if (sh.k === 'goal') { g.beginPath(); g.arc(x, z, 11, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 12px system-ui'; g.fillText('⚽', x, z + 1); }
+        else if (sh.k === 'save') { g.beginPath(); g.arc(x, z, 8, 0, Math.PI * 2); g.stroke(); }
+        else { g.beginPath(); g.moveTo(x - 7, z - 7); g.lineTo(x + 7, z + 7); g.moveTo(x + 7, z - 7); g.lineTo(x - 7, z + 7); g.stroke(); }
+        g.globalAlpha = 1;
+      }
       for (const T of engine.teams) for (const p of T.players) {
         if (p.offPitch || p.sentOff || p.minuteIn == null) continue;
         const x = sx(p.pos.x), z = sz(p.pos.z), own = engine.ball.owner === p;
@@ -719,6 +729,12 @@ function liveMatch(app, el, params) {
     $('#tl-pause').onclick = () => { textPaused = !textPaused; $('#tl-pause').textContent = textPaused ? '▶' : '⏸'; };
     stage.querySelectorAll('[data-tsp]').forEach((bt) => (bt.onclick = () => { textSpeed = +bt.dataset.tsp; stage.querySelectorAll('[data-tsp]').forEach((x) => x.classList.toggle('on', x === bt)); }));
     $('#tl-instant').onclick = () => { cancelAnimationFrame(textRaf); runInstant(); };
+    stage.querySelectorAll('[data-tsh]').forEach((bt) => (bt.onclick = () => {
+      if (!engine.shout(userTeam, bt.dataset.tsh)) return;
+      stage.querySelectorAll('[data-tsh]').forEach((x) => x.classList.toggle('on', x === bt));
+      add(engine.minuteText(), '📣', `Anweisung von der Seitenlinie: ${bt.textContent.replace(/^\S+ /, '')}!`, 'tl-big', userTeam);
+      setTimeout(() => bt.classList.remove('on'), 20000);
+    }));
   }
 
   if (params.mode === 'instant') { runInstant(); }
