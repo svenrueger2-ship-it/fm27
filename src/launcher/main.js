@@ -1,7 +1,7 @@
 // FUSSBALL MANAGER 2027 © BAKUSA – Launcher (v2.6)
 import { startBackground } from './bg.js';
 import * as sfx from './sfx.js';
-import { startMusic, stopMusic, nextTrack, musicState, onMusic } from '../render/music.js';
+import { startMusic, stopMusic, nextTrack, prevTrack, setMusicVolume, musicState, onMusic } from '../render/music.js';
 import { startI18n, LANGS, getLang, setLang } from '../i18n/i18n.js';
 startI18n();
 import { PATCHNOTES, GAME_VERSION } from '../data/patchnotes.js';
@@ -43,8 +43,7 @@ function shell() {
   document.body.innerHTML = `
   <canvas id="bg"></canvas><div class="grain"></div><div class="flash"></div>
   <header class="titlebar"><div class="tb-logo"><b>FM</b><i>27</i></div><div class="tb-drag"></div>
-    <button class="tb-mus" id="tb-mus" title="Musik an/aus"><span class="mus-eq"><i></i><i></i><i></i></span><span id="mus-name">Musik</span></button><button class="tb-btn" id="tb-next" title="Nächster Titel">⏭</button>
-    <button class="tb-btn" id="tb-snd" title="Launcher-Sounds">${LS.sounds ? '🔊' : '🔇'}</button>
+    <button class="tb-btn" id="tb-snd" title="Launcher-Sounds" hidden>${LS.sounds ? '🔊' : '🔇'}</button>
     ${B ? '<button class="tb-btn" id="tb-min" title="Minimieren">—</button><button class="tb-btn close" id="tb-close" title="Schließen">✕</button>' : ''}</header>
   <main class="stage">
     <section class="hero">
@@ -62,7 +61,16 @@ function shell() {
       <div class="panel-body" id="panel"></div>
     </aside>
   </main>
-  <div class="ticker"><span class="ticker-tag">NEU IN ${esc(GAME_VERSION.replace(/\.0$/, ''))}</span><div class="ticker-track"><div class="ticker-move" id="ticker"></div></div></div>
+  <div class="lmusic" id="lmusic">
+    <span class="lm-eq"><i></i><i></i><i></i></span>
+    <div class="lm-t"><small>FM27 RADIO</small><b id="mus-name">Musik</b></div>
+    <button class="lm-b" id="lm-prev" title="Vorheriger Titel" aria-label="Vorheriger Titel"><svg viewBox="0 0 24 24"><path d="M19 5v14L9 12zM5 5h3v14H5z"/></svg></button>
+    <button class="lm-b lm-play" id="tb-mus" title="Abspielen / Pause" aria-label="Abspielen / Pause"><svg class="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg></button>
+    <button class="lm-b" id="tb-next" title="Nächster Titel" aria-label="Nächster Titel"><svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></svg></button>
+    <span class="lm-sep"></span>
+    <button class="lm-b" id="lm-mute" title="Stumm schalten" aria-label="Stumm schalten"><svg class="i-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="i-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <input type="range" id="lm-vol" min="0" max="1" step="0.05" aria-label="Lautstärke">
+  </div>
   <footer class="statusbar"><div class="upd" id="upd"></div><div class="foot-r">v${esc(GAME_VERSION)} · © 2026 BAKUSA</div></footer>`;
 }
 
@@ -243,20 +251,41 @@ async function launch(slot) {
 shell();
 const bg = startBackground($('#bg'));
 if (!LS.motion) { bg.setPaused(true); document.body.classList.add('still'); }
-$('#ticker').innerHTML = (() => { const items = PATCHNOTES[0].neu.map((n) => esc((n.match(/^([^:–]{3,60})(?::| –)/) || [0, n])[1])); const one = items.map((t) => `<span>${t}</span><i>◆</i>`).join(''); return one + one; })();
+if ($('#ticker')) $('#ticker').innerHTML = (() => { const items = PATCHNOTES[0].neu.map((n) => esc((n.match(/^([^:–]{3,60})(?::| –)/) || [0, n])[1])); const one = items.map((t) => `<span>${t}</span><i>◆</i>`).join(''); return one + one; })();
 document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { if (state.tab === b.dataset.tab) return; state.tab = b.dataset.tab; sfx.tick(); renderPanel(); }; });
 $('#play').onclick = () => launch(null);
-// v9.1: the launcher plays the FM27 radio too (same settings as in the game; starts with the first click/key)
+// v9.1.1: simple music player at the bottom left – play/pause, previous/next, mute and volume (same settings as in the game)
 {
   const S = (() => { try { return loadSettings(); } catch { return {}; } })();
-  const vol = () => (S.musicVol ?? 0.35) || 0.35;
-  const ui = () => { const st = musicState(); $('#tb-mus')?.classList.toggle('on', st.playing); const n = $('#mus-name'); if (n) n.textContent = st.playing ? st.track : 'Musik aus'; };
-  onMusic(ui); ui();
   const save = () => { try { saveSettings(S); } catch { /* ignore */ } };
-  const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); if (S.musicOn !== false && !state.launching) startMusic(vol(), S.musicTrack ?? 0); };
+  const vol = () => S.musicVol ?? 0.35;
+  const muted = () => !!S.launcherMute;
+  const ui = () => {
+    const st = musicState(), box = $('#lmusic');
+    box.classList.toggle('on', st.playing); box.classList.toggle('muted', muted());
+    $('#mus-name').textContent = muted() ? 'Stumm' : st.playing ? st.track : 'Pausiert';
+    $('#lm-vol').value = muted() ? 0 : vol();
+    $('#lm-vol').style.setProperty('--v', `${(muted() ? 0 : vol()) * 100}%`);
+  };
+  onMusic(ui); ui();
+  const play = (idx = S.musicTrack ?? 0) => { if (muted() || vol() <= 0) return; S.musicOn = true; return startMusic(vol(), idx); };
+  const first = () => { removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); if (S.musicOn !== false && !state.launching) play(); };
   addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
-  $('#tb-mus').onclick = (e) => { e.stopPropagation(); if (musicState().playing) { S.musicOn = false; stopMusic(); } else { S.musicOn = true; startMusic(vol(), S.musicTrack ?? 0); } save(); };
-  $('#tb-next').onclick = (e) => { e.stopPropagation(); S.musicOn = true; nextTrack(vol()).then(() => { S.musicTrack = musicState().idx; save(); }); };
+  $('#tb-mus').onclick = (e) => { e.stopPropagation(); if (musicState().playing) { S.musicOn = false; stopMusic(); } else { if (muted()) { S.launcherMute = false; sfx.setSfx(LS.sounds = true); saveLS(); } play(); } save(); ui(); };
+  $('#tb-next').onclick = (e) => { e.stopPropagation(); if (muted()) return; S.musicOn = true; nextTrack(vol()).then(() => { S.musicTrack = musicState().idx; save(); }); };
+  $('#lm-prev').onclick = (e) => { e.stopPropagation(); if (muted()) return; S.musicOn = true; prevTrack(vol()).then(() => { S.musicTrack = musicState().idx; save(); }); };
+  $('#lm-mute').onclick = (e) => { // mutes music and launcher sounds together
+    e.stopPropagation(); S.launcherMute = !muted();
+    LS.sounds = !S.launcherMute; saveLS(); sfx.setSfx(LS.sounds);
+    if (S.launcherMute) stopMusic(0.3); else if (S.musicOn !== false) play();
+    save(); ui();
+  };
+  $('#lm-vol').oninput = (e) => {
+    const v = +e.target.value; S.musicVol = v;
+    if (v > 0 && muted()) { S.launcherMute = false; LS.sounds = true; saveLS(); sfx.setSfx(true); }
+    if (v <= 0) stopMusic(0.3); else if (musicState().playing) setMusicVolume(v); else if (S.musicOn !== false) play();
+    save(); ui();
+  };
 }
 $('#play').onpointerenter = sfx.tick;
 $('#tb-snd').onclick = () => { LS.sounds = !LS.sounds; saveLS(); sfx.setSfx(LS.sounds); $('#tb-snd').textContent = LS.sounds ? '🔊' : '🔇'; if (state.tab === 'settings') renderPanel(); };

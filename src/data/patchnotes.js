@@ -2,6 +2,18 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.1.1', date: '29.11.2026', title: 'Launcher: einfacher, schöner – mit Lautstärke & Stummtaste',
+    neu: [
+      '🎵 Neuer Musik-Player im Launcher unten links: Abspielen/Pause, vorheriger und nächster Titel, Lautstärkeregler und Stummtaste (schaltet Musik und Launcher-Sounds zusammen stumm)',
+    ],
+    verbessert: [
+      '🧹 Launcher aufgeräumt: Laufband und Zahlenleiste sind weg, die Musikknöpfe oben rechts wurden durch den Player ersetzt – mehr Ruhe, Fokus auf „Spielen“ und die Neuigkeiten',
+      'Lautstärke und Stummschaltung bleiben gespeichert und gelten auch im Spiel-Radio',
+    ],
+    behoben: [],
+    geplant: [],
+  },
+  {
     version: '9.1.0', date: '29.11.2026', title: 'Bilder, Reallife & ein neuer Look',
     neu: [
       '📸 Zeitung mit Bildern: Jeder Artikel hat jetzt ein Pressefoto – Spieler- und Trainerfotos im Flutlicht-Stadion, Vereinswappen, Ergebnis-Einblendung bei Spielberichten, „OFFIZIELL“-Banner bei Transfers, Wappen-Wechsel alter Klub ➜ neuer Klub',
