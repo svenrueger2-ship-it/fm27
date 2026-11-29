@@ -161,7 +161,7 @@ export class MatchView {
   }
 
   setSpeed(s) { this.speed = s; }
-  setPaused(b) { this.paused = b; }
+  setPaused(b) { this.paused = b; this.audio?.setPaused(b); }
   setCamera(mode) { this.rig.setMode(mode); }
 
   // ---------------------------------------------------------------- intro flight
@@ -312,7 +312,9 @@ export class MatchView {
     this.rain?.update(dt, this.camera.position);
     this.snow?.update(dt, this.camera.position);
     this.pyro?.update(dt);
-    if (!this.replay && (this.speed === 1 || this.speed === 2 || this.speed === 0.5)) this.audio?.update(dt, E);
+    const slowSp = this.speed === 1 || this.speed === 2 || this.speed === 0.5;
+    this.audio?.setFast(!slowSp && !this.replay);
+    if (!this.replay && slowSp) this.audio?.update(dt, E);
     this.rig.update(dt, E);
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     this.frameCount++; this.fpsTime += dt;

@@ -159,6 +159,47 @@ const unrealExe = () => {
 };
 let unrealRunning = false;
 ipcMain.handle('bakusa:unreal-available', () => !!unrealExe());
+
+// v2.9: setup assistant – finds installed Unreal Engines (Epic launcher list + default folders) and
+// Visual Studio C++, and starts the bundled build script for the user in its own console window.
+function unrealEngines() {
+  const out = new Map();
+  const add = (dir) => { try { if (dir && fs.existsSync(path.join(dir, 'Engine', 'Build', 'BatchFiles', 'RunUAT.bat'))) { const v = (path.basename(dir).match(/(\d+\.\d+)/) || [])[1] || '?'; out.set(dir.toLowerCase(), { version: v, dir }); } } catch { /* ignore */ } };
+  try {
+    const dat = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Epic', 'UnrealEngineLauncher', 'LauncherInstalled.dat');
+    for (const e of JSON.parse(fs.readFileSync(dat, 'utf8')).InstallationList || []) if (/^UE_\d/.test(e.AppName || '')) add(e.InstallLocation);
+  } catch { /* no launcher list */ }
+  for (const root of [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], 'C:\\Program Files', 'D:\\Program Files', 'D:\\Epic Games', 'C:\\Epic Games']) {
+    if (!root) continue;
+    for (const base of [path.join(root, 'Epic Games'), root]) { try { for (const n of fs.readdirSync(base)) if (/^UE_5\.\d+/.test(n)) add(path.join(base, n)); } catch { /* missing */ } }
+  }
+  const num = (v) => v.split('.').map(Number).reduce((a, b) => a * 100 + b, 0);
+  return [...out.values()].filter((e) => e.version.startsWith('5.')).sort((a, b) => num(b.version) - num(a.version));
+}
+function visualStudioCpp() {
+  const vswhere = path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft Visual Studio', 'Installer', 'vswhere.exe');
+  if (!fs.existsSync(vswhere)) return false;
+  try { return require('child_process').execFileSync(vswhere, ['-latest', '-products', '*', '-requires', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'], { encoding: 'utf8', windowsHide: true }).trim().length > 0; } catch { return false; }
+}
+const pickEngine = (list) => list.find((e) => e.version === '5.5') || list[0] || null;
+ipcMain.handle('bakusa:unreal-status', () => {
+  const engines = unrealEngines();
+  return { exe: !!unrealExe(), engines, engine: pickEngine(engines), vs: visualStudioCpp(), src: fs.existsSync(path.join(process.resourcesPath || '', 'unreal-src', 'build_unreal.bat')) };
+});
+ipcMain.handle('bakusa:unreal-build', () => {
+  const engine = pickEngine(unrealEngines());
+  if (!engine) return { ok: false, error: 'no-engine' };
+  const from = path.join(process.resourcesPath || '', 'unreal-src');
+  if (!fs.existsSync(path.join(from, 'build_unreal.bat'))) return { ok: false, error: 'no-source' };
+  const to = path.join(process.env.LOCALAPPDATA || app.getPath('appData'), 'FM27', 'unreal-src');
+  try { fs.rmSync(to, { recursive: true, force: true }); fs.cpSync(from, to, { recursive: true }); } catch (err) { return { ok: false, error: 'copy-failed', detail: String(err) }; }
+  const bat = path.join(to, 'build_unreal.bat');
+  try {
+    const child = spawn('cmd.exe', ['/c', 'start', '"FM27 - Unreal-3D bauen"', 'cmd', '/k', `""${bat}""`], { env: { ...process.env, FM27_UE: engine.dir }, windowsVerbatimArguments: true, detached: true, stdio: 'ignore', cwd: to });
+    child.unref();
+  } catch (err) { return { ok: false, error: 'start-failed', detail: String(err) }; }
+  return { ok: true, engine };
+});
 ipcMain.handle('bakusa:unreal-play', async (e, setupJson, opts = {}) => {
   const exe = unrealExe();
   if (!exe) return { ok: false, error: 'not-installed' };

@@ -20,5 +20,8 @@ contextBridge.exposeInMainWorld('bakusa', {
   // Unreal 3D match client (v2.8)
   unrealAvailable: () => ipcRenderer.invoke('bakusa:unreal-available'),
   unrealPlay: (setupJson, opts) => ipcRenderer.invoke('bakusa:unreal-play', setupJson, opts),
+  // v2.9 setup assistant
+  unrealStatus: () => ipcRenderer.invoke('bakusa:unreal-status'),
+  unrealBuild: () => ipcRenderer.invoke('bakusa:unreal-build'),
   platform: 'windows',
 });

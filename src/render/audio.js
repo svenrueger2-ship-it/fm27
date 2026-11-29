@@ -3,7 +3,11 @@
 // pre-rendered once per match into loops, everything runs through a generated stadium reverb and a
 // limiter, and the referee whistle uses a pea trill. Reactions (roar, "ooh", applause, boos, clapping
 // chants, drum) are layered on top of a crowd bed that follows the tension of the game.
+import { packBuffer } from './soundpack.js';
 let ctx = null;
+// v9.0.2: browsers start audio suspended until the first click/key – resume on the first gesture
+const unlock = () => { try { ctx?.state === 'suspended' && ctx.resume(); } catch { /* ignore */ } };
+if (typeof window !== 'undefined') { addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock); }
 
 const VOWELS = { a: [800, 1150], e: [420, 2000], o: [470, 820], u: [330, 720], i: [300, 2300], ae: [650, 1700] };
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -135,17 +139,28 @@ export class StadiumAudio {
   loop(buf, dest, via) { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; const node = via ? via(s) : s; node.connect(dest); s.start(0, Math.random() * buf.duration); return s; }
 
   async prepare() {
+    // v9.0.2: real recordings from the player's sound pack replace the synthesised sounds
+    for (const [slot, key] of [['goal', 'ownGoal'], ['ooh', 'ownOoh'], ['applause', 'ownApplause'], ['boo', 'ownBoo'], ['chant', 'ownChant'], ['whistle', 'ownWhistle']])
+      packBuffer(ctx, slot).then((b) => { if (b && this.enabled) this.bufs[key] = b; }).catch(() => {});
+    const amb = await packBuffer(ctx, 'ambience').catch(() => null);
+    if (amb && this.enabled) {
+      this.ownAmb = true;
+      this.murGain = ctx.createGain(); this.murGain.gain.value = 0; this.murGain.connect(this.bus);
+      this.loop(amb, this.murGain);
+      this.murGain.gain.linearRampToValueAtTime(0.8 * this.crowd, ctx.currentTime + 2);
+      this.bedGain.gain.setTargetAtTime(0, ctx.currentTime, 0.5); setTimeout(() => { try { this.tmpBed?.stop(); } catch { /* gone */ } }, 3000);
+    }
     const C = crowdBuffers();
     for (const k of ['applause', 'ooh', 'roar', 'boo']) C[k].then((b) => { if (this.enabled) this.bufs[k] = b; }).catch(() => {});
     try {
       const murmur = await C.murmur;
-      if (!this.enabled) return;
+      if (!this.enabled || this.ownAmb) { if (this.ownAmb && murmur) this.bufs.murmur = murmur; return; }
       this.bufs.murmur = murmur;
       // real crowd bed (two offset copies of the murmur loop so the repetition is not audible)
       this.murGain = ctx.createGain(); this.murGain.gain.value = 0; this.murGain.connect(this.bus);
       this.loop(murmur, this.murGain); const second = ctx.createBufferSource(); second.buffer = murmur; second.loop = true; second.playbackRate.value = 0.97; second.connect(this.murGain); second.start(0, 3.7);
       this.murGain.gain.linearRampToValueAtTime(0.7 * this.crowd, ctx.currentTime + 2);
-      this.bedGain.gain.setTargetAtTime(0.03 * this.crowd, ctx.currentTime, 1);
+      this.bedGain.gain.setTargetAtTime(0, ctx.currentTime, 0.8); setTimeout(() => { try { this.tmpBed?.stop(); } catch { /* gone */ } }, 4000); // v9.0.2: no more constant hiss
     } catch { /* keep the simple bed */ }
   }
 
@@ -171,6 +186,7 @@ export class StadiumAudio {
   whistle(kind = 'short') {
     if (!this.enabled) return;
     const pattern = kind === 'end' ? [[0, 0.28], [0.42, 0.28], [0.84, 1.25]] : kind === 'double' ? [[0, 0.3], [0.45, 0.55]] : [[0, 0.32]];
+    if (this.bufs.ownWhistle) { for (const [at, dur] of pattern) this.play(this.bufs.ownWhistle, { gain: 0.7, attack: 0.005, at, dur: Math.min(this.bufs.ownWhistle.duration, dur + 0.15) }); return; }
     for (const [at, dur] of pattern) {
       const t0 = ctx.currentTime + at;
       const out = ctx.createGain(); out.gain.setValueAtTime(0, t0); out.gain.linearRampToValueAtTime(0.09, t0 + 0.012); out.gain.setValueAtTime(0.09, t0 + dur - 0.04); out.gain.linearRampToValueAtTime(0, t0 + dur);
@@ -202,6 +218,7 @@ export class StadiumAudio {
   }
   chant() {
     const r = Math.random(), pan = Math.random() < 0.5 ? -0.55 : 0.55;
+    if (this.bufs.ownChant && r < 0.7) { this.play(this.bufs.ownChant, { gain: 0.6, attack: 1.2, pan: pan * 0.5 }); return; }
     if (r < 0.45) { // "da – da – dadada" clap + drum rhythm, three rounds
       const bar = [0, 0.5, 1.0, 1.25, 1.5];
       for (let k = 0; k < 3; k++) { this.groupClap(bar, k * 2, 0.03, pan); bar.forEach((b, i) => i % 2 === 0 && this.drum(k * 2 + b, 0.16)); }
@@ -217,14 +234,15 @@ export class StadiumAudio {
     if (!this.enabled) return;
     const big = home ? 1 : 0.35;
     this.lastRoar = this.t;
+    if (this.bufs.ownGoal) { this.play(this.bufs.ownGoal, { gain: 1.1 * big, attack: 0.08 }); if (home) this.play(this.bufs.ownApplause || this.bufs.applause, { gain: 0.5, attack: 0.4, at: Math.min(6, this.bufs.ownGoal.duration * 0.7) }); return; }
     this.play(this.bufs.roar, { gain: 0.95 * big, attack: 0.25, dur: 5 });
     this.play(this.bufs.roar, { gain: 0.6 * big, rate: 0.9, attack: 0.6, dur: 4.6, at: 0.9 });
     this.noiseBurst({ dur: 4.5, f: 900, q: 0.5, gain: 0.25 * big, attack: 0.3 });
     if (home) { this.play(this.bufs.applause, { gain: 0.7, attack: 0.4, at: 3.2 }); for (let i = 0; i < 6; i++) this.drum(3.4 + i * 0.5, 0.18); }
   }
-  miss() { if (this.enabled) this.play(this.bufs.ooh, { gain: 0.8, attack: 0.15 }) || this.noiseBurst({ dur: 1.6, f: 420, q: 1.6, gain: 0.3, attack: 0.25 }); }
-  boo() { if (this.enabled) this.play(this.bufs.boo, { gain: 0.55, attack: 0.3, rate: rand(0.9, 1.05) }); }
-  applause(g = 0.55) { if (this.enabled) this.play(this.bufs.applause, { gain: g, attack: 0.3, rate: rand(0.95, 1.05) }); }
+  miss() { if (this.enabled) this.play(this.bufs.ownOoh || this.bufs.ooh, { gain: 0.8, attack: 0.15 }) || this.noiseBurst({ dur: 1.6, f: 420, q: 1.6, gain: 0.3, attack: 0.25 }); }
+  boo() { if (this.enabled) this.play(this.bufs.ownBoo || this.bufs.boo, { gain: 0.55, attack: 0.3, rate: rand(0.9, 1.05) }); }
+  applause(g = 0.55) { if (this.enabled) this.play(this.bufs.ownApplause || this.bufs.applause, { gain: g, attack: 0.3, rate: rand(0.95, 1.05) }); }
 
   say(text, { rate = 1, pitch = 1, volume = 1 } = {}) {
     if (!this.enabled || !window.speechSynthesis) return;
@@ -247,12 +265,19 @@ export class StadiumAudio {
     this.nextChant -= dt;
     if (this.nextChant <= 0 && E.phase === 'play') { if (this.tension < 0.45 && this.chantsOn && this.bufs.roar && this.t - this.lastRoar > 12) this.chant(); this.nextChant = rand(16, 30); }
     const v = E.ball.vel, sp = Math.hypot(v.x, v.y, v.z);
-    if (this.prevSp != null && sp - this.prevSp > 6 && this.t - this.lastKick > 0.18) { this.kick(Math.min(1.2, (sp - this.prevSp) / 20)); this.lastKick = this.t; }
+    if (this.prevSp != null && sp - this.prevSp > 9 && b.y < 1.2 && this.t - this.lastKick > 0.35) { this.kick(Math.min(1, (sp - this.prevSp) / 26)); this.lastKick = this.t; } // v9.0.2: no thumps on every bounce
     this.prevSp = sp;
   }
 
+  /** v9.0.2: at fast speeds only the essentials are played and the crowd is quieter. */
+  setFast(fast) {
+    if (!this.enabled || fast === this.fast) return; this.fast = fast;
+    if (this.murGain) this.murGain.gain.setTargetAtTime((fast ? 0.35 : 0.6) * this.crowd, ctx.currentTime, 0.4);
+  }
+  setPaused(p) { if (!this.enabled || !this.master) return; this.master.gain.setTargetAtTime(p ? this.vol * 0.25 : this.vol, ctx.currentTime, 0.25); try { if (p) window.speechSynthesis?.cancel(); } catch { /* ignore */ } }
   onEvent(e, E) {
     if (!this.enabled) return;
+    if (this.fast) { const now = performance.now(); if (e.type === 'goal' && now - (this.lastFastGoal || 0) > 2500) { this.lastFastGoal = now; this.play(this.bufs.ownGoal || this.bufs.roar, { gain: 0.6 * (e.team === 0 ? 1 : 0.4), attack: 0.1, dur: 2.5 }); } else if (e.type === 'fulltime') this.whistle('end'); return; }
     const home = e.team === 0;
     switch (e.type) {
       case 'goal': {

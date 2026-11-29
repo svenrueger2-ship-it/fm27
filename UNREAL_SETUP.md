@@ -9,6 +9,9 @@ Gebaut wird er **einmalig auf deinem PC** (Unreal ist zu groß für den Build au
 3. **Visual Studio 2022 Community** (kostenlos): https://visualstudio.microsoft.com/de/vs/community/
    Im Installer ankreuzen: **„Spieleentwicklung mit C++“** (inkl. Windows 10/11 SDK).
 
+## Einfachster Weg (ab Windows-App 2.9)
+Im Spiel **Einstellungen → 3D-Spiel → Unreal Engine 5** wählen und ein Live-Spiel starten. Der Einrichtungsassistent prüft Unreal, Visual Studio und den Client und startet den Bau mit **„Jetzt bauen“**. Die Schritte 2 und 3 entfallen dann.
+
 ## 2. Projekt holen
 - GitHub → Repo **fm27** → **Code → Download ZIP** → entpacken (z. B. nach `C:\FM27`).
 

@@ -5,6 +5,7 @@ import { loadSettings, saveSettings, saveGame } from '../storage/db.js';
 import { userFixture, userLeague, isUserSeasonOver } from '../manager/season.js';
 import { crest, esc, money, toast } from './dom.js';
 import { startScreen, newGameScreen, savesScreen, settingsScreen, seasonEndScreen } from './screens/menu.js';
+import { mountRadio, radioScreen } from './radio.js';
 import { dashboardScreen, squadScreen, leagueScreen } from './screens/manager.js';
 import { tacticsScreen } from './screens/tactics.js';
 import { matchdayScreen } from './screens/match.js';
@@ -67,6 +68,7 @@ export class App {
     this.screen = 'start';
     this.params = {};
     this.cleanup = null;
+    setTimeout(() => mountRadio(this), 0); // v9.0.2 radio
   }
 
   get club() { return this.world?.clubs[this.world.userClubId]; }
@@ -82,6 +84,7 @@ export class App {
       else screen = 'mgrCreate';
     }
     this.screen = screen; this.params = params;
+    radioScreen(screen);
     if (this.pendingLive && screen !== 'match') setTimeout(() => this.applyLive?.(), 800);
     document.body.classList.toggle('no-anim', this.settings.animations === false);
     this.render();

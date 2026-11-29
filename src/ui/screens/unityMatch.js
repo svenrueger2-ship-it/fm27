@@ -7,6 +7,11 @@ import { recordPlayerAna } from '../../manager/playerAna.js';
 import { conditions, commitResult, currentFixture } from './match.js';
 
 const LOAD_TIMEOUT = 60000;
+/** v9.0.2: is a Unity build published at all? true / false / null (unknown, e.g. custom URL or network error). */
+export async function unityBuilt() {
+  let url = UNITY_URL; try { url = localStorage.getItem('fm27UnityUrl') || UNITY_URL; } catch { /* default */ }
+  try { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000); const r = await fetch(url + 'index.html', { cache: 'no-store', signal: ctl.signal }); clearTimeout(t); return r.status === 404 ? false : r.ok ? true : null; } catch { return null; }
+}
 
 export function unityMatch(app, el, params) {
   const w = app.world, S = app.settings;
@@ -54,6 +59,7 @@ export function unityMatch(app, el, params) {
     $('#u-retry').onclick = () => app.go('match', { mode: 'unity' });
   };
   if (!navigator.onLine) setTimeout(() => fail('Keine Internetverbindung – die Unity-Engine wird beim ersten Start aus dem Netz geladen.'), 50);
+  else unityBuilt().then((ok) => { if (ok === false) fail('Die Unity-Engine wurde noch nie gebaut: Auf GitHub fehlen die drei Unity-Zugangsdaten (UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD). Sobald sie eingetragen sind, baut GitHub die Engine automatisch – Anleitung in UNITY_SETUP.md. Bis dahin: klassisch oder mit Unreal spielen.'); });
   const timer = setTimeout(() => { if (!sent) fail('Die Engine hat nicht rechtzeitig geantwortet. Wahrscheinlich ist der erste Unity-Build noch nicht veröffentlicht.'); }, LOAD_TIMEOUT);
 
   const startMatch = () => { if (sent) return; sent = true; clearTimeout(timer); send('Setup', setup); $('#u-load')?.remove(); };
@@ -167,8 +173,34 @@ export function unrealMatch(app, el) {
       try { const m = JSON.parse(res.result); engineReport(app, el, { r: unityResult(m.summary || m, setup, w), setup, H, A, label: 'UNREAL ENGINE · NEUE KI' }); return; }
       catch { res = { ok: false, error: 'bad-result' }; }
     }
+    if (res?.error === 'not-installed' && B.unrealStatus) { unrealSetup(app, el, box, bindFallback); return; }
     const why = { 'not-installed': 'Der Unreal-Client ist auf diesem PC noch nicht gebaut. Die Anleitung steht in UNREAL_SETUP.md (einmalig Unreal 5.5 installieren, dann build_unreal.bat doppelklicken).', 'no-result': 'Das Unreal-Fenster wurde vor dem Abpfiff geschlossen.', 'start-failed': 'Das Unreal-Programm ließ sich nicht starten.', running: 'Es läuft bereits ein Unreal-Spiel.', 'bad-result': 'Das Ergebnis konnte nicht gelesen werden.' }[res?.error] || 'Unbekannter Fehler.';
     el.innerHTML = box('Unreal-3D nicht verfügbar', why, fallbackBtns); bindFallback();
   });
   return () => { alive = false; };
+}
+
+/** v9.0.2: Unreal setup assistant (Windows app 2.9+). Checks Unreal Engine, Visual Studio C++ and the
+ *  built client, and starts the bundled build script in its own console window. */
+export async function unrealSetup(app, el, box, bindFallback) {
+  const B = window.bakusa;
+  const st = await B.unrealStatus().catch(() => null);
+  if (!st) { el.innerHTML = box('Unreal-3D nicht verfügbar', 'Der Status konnte nicht gelesen werden.', '<button class="btn primary" id="un-classic">Klassisch spielen</button>'); bindFallback(); return; }
+  const row = (ok, title, text) => `<div class="un-step ${ok ? 'ok' : ''}"><span>${ok ? '✅' : '⬜'}</span><div><b>${title}</b><small>${text}</small></div></div>`;
+  const eng = st.engine;
+  const steps = [
+    row(!!eng, 'Unreal Engine 5 installiert', eng ? `Gefunden: Unreal ${esc(eng.version)} (${esc(eng.dir)})${eng.version !== '5.5' ? ' – empfohlen ist 5.5, neuere Versionen werden versucht' : ''}` : 'Im Epic Games Launcher: Unreal Engine → Bibliothek → „+“ → Version 5.5 installieren.'),
+    row(st.vs, 'Visual Studio 2022 mit C++', st.vs ? 'C++-Compiler gefunden.' : 'Kostenlos: Visual Studio 2022 Community – im Installer „Spieleentwicklung mit C++“ ankreuzen. Ohne Compiler kann Unreal das Spiel nicht bauen.'),
+    row(st.exe, 'FM27-Unreal-Client gebaut', st.exe ? 'Fertig – das Live-Spiel startet im Unreal-Fenster.' : 'Einmalig bauen, dauert 20–60 Minuten. Danach musst du nichts mehr tun.'),
+  ].join('');
+  const can = !!eng && st.vs && st.src;
+  el.innerHTML = box('Unreal-3D einrichten', `Epic Games installiert nur die Engine – das FM27-Spiel dafür muss einmal auf deinem PC gebaut werden.<div class="un-steps">${steps}</div>${!st.src ? '<p class="bad small">Diese App-Version enthält den Bauplan noch nicht – bitte die Windows-App aktualisieren.</p>' : ''}`,
+    `${can ? '<button class="btn primary" id="un-build">🔨 Jetzt bauen</button>' : ''}<button class="btn ghost" id="un-recheck">🔄 Erneut prüfen</button><button class="btn ghost" id="un-classic">Klassisch spielen</button>`);
+  bindFallback();
+  el.querySelector('#un-recheck')?.addEventListener('click', () => unrealSetup(app, el, box, bindFallback));
+  el.querySelector('#un-build')?.addEventListener('click', async () => {
+    const r = await B.unrealBuild();
+    if (r?.ok) el.querySelector('.md-gate p').insertAdjacentHTML('beforeend', '<br><br><b>🔨 Der Bau läuft im neuen Konsolenfenster.</b> Wenn dort „FERTIG!“ steht, hier auf „Erneut prüfen“ klicken. Du kannst so lange weiter klassisch spielen.');
+    else el.querySelector('.md-gate p').insertAdjacentHTML('beforeend', `<br><br><b class="bad">Start fehlgeschlagen (${esc(r?.error || '?')}).</b>`);
+  });
 }

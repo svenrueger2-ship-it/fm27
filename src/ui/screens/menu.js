@@ -380,7 +380,14 @@ function settingsForm(app, tab = app.setTab || 'anzeige') {
       ${rng('s-crowd', 'Fan-Atmosphäre', 'Grundrauschen und Spannung der Zuschauer', s.crowd ?? 1, 0, 1.5, 0.05, pct)}
       ${tog('s-chants', 'Fangesänge', 'Gesänge und Klatsch-Rhythmen in ruhigen Phasen', s.chants !== false)}
       ${tog('s-ann', 'Stadionsprecher', 'Computerstimme bei Toren und Wechseln', s.announcer === true)}
-      ${tog('s-com', 'TV-Kommentar vorlesen', 'Der Kommentar wird zusätzlich gesprochen', !!s.commentary)}`,
+      ${tog('s-com', 'TV-Kommentar vorlesen', 'Der Kommentar wird zusätzlich gesprochen', !!s.commentary)}
+      <h4 class="set-h">🎵 Musik & Radio</h4>
+      ${tog('s-music', 'Musik im Menü und im Manager', 'Das Radio unten links – im Live-Spiel pausiert es automatisch', s.musicOn !== false)}
+      ${rng('s-mvol', 'Musik-Lautstärke', '', s.musicVol ?? 0.35, 0, 1, 0.05, pct)}
+      ${tog('s-radio', 'Radio-Leiste anzeigen', 'Abspielen, Pause, nächster Titel, Lautstärke', s.radio !== false)}
+      <h4 class="set-h">🎙️ Eigene Stadion-Sounds</h4>
+      <p class="muted small">Echte Aufnahmen ersetzen die eingebauten Sounds. Gute kostenlose Quelle: freesound.org (Filter „Creative Commons 0“, Suche z. B. „football crowd“, „stadium chant“, „referee whistle“). Die Dateien bleiben nur auf diesem Gerät.</p>
+      <div id="s-pack" class="s-pack"><p class="muted small">Lädt …</p></div>`,
     ablauf: () => `
       ${sel('s-ev', 'Ereignisse & Entscheidungen', 'Wie oft Anfragen wie Spenden, Benefiz oder Sponsorendeals auftauchen', s.events || 'normal', [['oft', 'Oft'], ['normal', 'Normal'], ['selten', 'Selten'], ['aus', 'Aus']])}
       ${tog('s-remind', 'Erinnerungen vor dem Anpfiff', 'Popup, wenn Aufstellung, Ansprache, Presse oder auslaufende Verträge vergessen wurden', s.reminders !== false)}
@@ -407,6 +414,22 @@ function bindSettings(app, root, redraw) {
   const commit = () => { saveSettings(s); applyTheme(s, window.ufm?.world ? window.ufm.club : null); toast('Einstellungen gespeichert', 1200); };
   for (const [id, fn] of Object.entries(map)) { const el = $(`#${id}`); if (!el) continue; el.addEventListener(el.type === 'range' ? 'input' : 'change', () => { fn(el.value); if (el.nextElementSibling?.tagName === 'OUTPUT') el.nextElementSibling.textContent = `${Math.round(el.value * 100)} %`; }); el.addEventListener('change', commit); }
   for (const [id, key] of Object.entries(bools)) { const el = $(`#${id}`); if (el) el.addEventListener('change', () => { s[key] = el.checked; commit(); }); }
+  // v9.0.2 music & own sounds
+  const mus = $('#s-music'); if (mus) mus.onchange = async () => { s.musicOn = mus.checked; saveSettings(s); const M = await import('../../render/music.js'); if (mus.checked) M.startMusic(s.musicVol ?? 0.35, s.musicTrack ?? 0); else M.stopMusic(); };
+  const mv = $('#s-mvol'); if (mv) mv.addEventListener('input', async () => { s.musicVol = +mv.value; if (mv.nextElementSibling?.tagName === 'OUTPUT') mv.nextElementSibling.textContent = `${Math.round(mv.value * 100)} %`; saveSettings(s); (await import('../../render/music.js')).setMusicVolume(+mv.value); });
+  const rd = $('#s-radio'); if (rd) rd.onchange = async () => { s.radio = rd.checked; saveSettings(s); const R = await import('../radio.js'); if (rd.checked) R.mountRadio(app); else R.unmountRadio(); };
+  const packEl = $('#s-pack');
+  if (packEl) (async () => {
+    const P = await import('../../render/soundpack.js');
+    const draw = async () => {
+      const idx = await P.packIndex();
+      packEl.innerHTML = Object.entries(P.SLOTS).map(([k, v]) => `<div class="set-row"><span><b>${v.icon} ${esc(v.name)}</b><small>${idx[k] ? `✅ ${esc(idx[k].name)} · ${idx[k].sec} s` : esc(v.hint)}</small></span><span class="row-actions">${idx[k] ? `<button class="btn sm ghost" data-pp="${k}">▶</button><button class="btn sm ghost" data-px="${k}">✕</button>` : ''}<label class="btn sm">${idx[k] ? 'Ersetzen' : 'Datei wählen'}<input type="file" accept="audio/*" data-pf="${k}" hidden></label></span></div>`).join('');
+      packEl.querySelectorAll('[data-pf]').forEach((i) => (i.onchange = async () => { const f = i.files?.[0]; if (!f) return; try { await P.saveSound(i.dataset.pf, f); toast('Sound gespeichert – gilt ab dem nächsten Spiel'); } catch { toast('Diese Datei kann nicht abgespielt werden (MP3, OGG oder WAV verwenden)', 3000); } draw(); }));
+      packEl.querySelectorAll('[data-pp]').forEach((b) => (b.onclick = () => P.previewSound(b.dataset.pp)));
+      packEl.querySelectorAll('[data-px]').forEach((b) => (b.onclick = async () => { await P.removeSound(b.dataset.px); draw(); }));
+    };
+    draw();
+  })();
   const pyro = $('#s-pyro'); if (pyro) pyro.onchange = () => { s.pyro = pyro.checked ? 'normal' : 'aus'; commit(); };
   $('#s-fsnow')?.addEventListener('click', () => window.bakusa.toggleFullscreen());
   const fss = $('#s-fsstart'); if (fss) fss.onchange = () => { const L = launcherCfg(); L.fullscreen = fss.checked; try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch {} toast('Gespeichert – gilt ab dem nächsten Start', 1500); };
