@@ -15,8 +15,11 @@ export function clubModal(app, club, { onPlayer } = {}) {
   const transfers = (w.transfer?.history || []).filter((x) => x.to === club.id || x.from === club.id).slice(0, 8);
   const info = club.info || {};
   const m = modal(`<div class="club-profile" style="--c1:${club.colors.primary};--c2:${club.colors.secondary}">
-    <div class="cp-head">${crest(club, 84)}<div><small>${esc(L.name)} · aktuell Platz ${rank}</small><h3>${esc(club.name)}</h3>
-      <p>🏟️ ${esc(club.stadium.name)} · ${club.stadium.capacity.toLocaleString('de-DE')} Plätze</p></div></div>
+    <div class="cp-head cp-hero2"><div class="cp-stad"></div><div class="cp-wm">${crest(club, 260)}</div>${crest(club, 96)}<div class="cp-ht"><small>${esc(L.name)} · aktuell Platz ${rank}</small><h3>${esc(club.name)}</h3>
+      <p>🏟️ ${esc(club.stadium.name)} · ${club.stadium.capacity.toLocaleString('de-DE')} Plätze</p>
+      <div class="cp-form">${(t[rank - 1]?.form || []).slice(-5).map((f) => `<i class="fd fd-${f}"></i>`).join('')}</div></div>
+      ${(() => { const cn = club.id === w.userClubId ? null : club.ai?.coach?.name; return cn ? `<div class="cp-coach">${coachFace(cn, 86) || `<span class="ct-init" style="--c1:${club.colors.primary};width:86px;height:86px;flex-basis:86px;font-size:1.6rem">${esc(cn.split(' ').map((x) => x[0]).join('').slice(0, 2))}</span>`}<small>Cheftrainer</small><b>${esc(cn)}</b></div>` : ''; })()}
+      <div class="cp-hstars">${top.slice(0, 3).map((p) => `<span class="cp-st" data-pp="${p.id}">${portrait(p, club, 74)}</span>`).join('')}</div></div>
     <div class="cp-facts">
       <div><small>Gegründet</small><b>${info.founded || '–'}</b></div>
       <div><small>Meistertitel (real)</small><b>${info.titles ?? '–'}</b></div>

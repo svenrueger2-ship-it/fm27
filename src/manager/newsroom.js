@@ -590,6 +590,28 @@ function writePlayerOfMonth(world) {
     body: [`Die Leserinnen und Leser und die Kicker-Express-Redaktion sind sich einig: ${nm(win)} (${posWord(win)}, ${win.age}) von ${club.name} hat die vergangenen vier Spieltage geprägt.`, win.clubId === me.id ? `Ein großer Moment auch für ${me.short}: Die Auszeichnung bleibt im eigenen Verein.` : `Bei ${club.short} hofft man, dass die Form anhält – andere Klubs sollen schon aufmerksam geworden sein.`], tone: 'top' });
 }
 
+// v10.0 Länderspielpause: Bundestrainer Jürgen Klopp nominates the best German players (men's game)
+function writeNationalSquad(world) {
+  const me = world.clubs[world.userClubId];
+  if (me.women) return null;
+  const ger = Object.values(world.players).filter((p) => p.nation === 'GER' && !p.women && p.clubId != null && !(p.injury > 0) && p.age <= 35);
+  const score = (p) => p.ovr + (p.form ?? 50) * 0.06 + (p.stats.goals || 0) * 0.3;
+  const pick = (pos, n) => ger.filter((p) => pos.includes(p.pos)).sort((a, b) => score(b) - score(a)).slice(0, n);
+  const squad = [...pick(['TW'], 3), ...pick(['IV', 'LV', 'RV'], 8), ...pick(['DM', 'ZM', 'OM', 'LM', 'RM'], 8), ...pick(['LA', 'RA', 'ST'], 6)];
+  if (squad.length < 18) return null;
+  const M = ensureNewsroom(world);
+  const prev = new Set(M.natPrev || []);
+  M.natPrev = squad.map((p) => p.id);
+  const mine = squad.filter((p) => p.clubId === me.id);
+  const fresh = squad.filter((p) => !prev.has(p.id) && prev.size).slice(0, 3);
+  for (const p of mine) { p.morale = Math.min(99, (p.morale ?? 60) + 4); p.fitness = Math.max(40, (p.fitness ?? 100) - 6); }
+  const byLine = (pos) => squad.filter((p) => pos.includes(p.pos)).map((p) => `${nm(p)} (${world.clubs[p.clubId]?.short || '?'})`).join(', ');
+  return addArticle(world, { type: 'nati', paper: 'Fußball Heute', author: PAPER_INFO['Fußball Heute'].authors[world.week % 3], style: 'national', kicker: '🇩🇪 Länderspielpause', coach: 'Jürgen Klopp', nation: 'GER',
+    title: mine.length ? `Klopp beruft ${mine.length} ${me.short}-Spieler – ${ln(mine[0])} ist dabei` : `Klopps Kader steht: ${fresh.length ? `${ln(fresh[0])} erstmals dabei` : 'Kaum Überraschungen'}`,
+    lead: `Bundestrainer Jürgen Klopp hat ${squad.length} Spieler für die nächsten Länderspiele nominiert.`,
+    body: [`Tor: ${byLine(['TW'])}.`, `Abwehr: ${byLine(['IV', 'LV', 'RV'])}.`, `Mittelfeld: ${byLine(['DM', 'ZM', 'OM', 'LM', 'RM'])}.`, `Angriff: ${byLine(['LA', 'RA', 'ST'])}.`, fresh.length ? `Neu im Aufgebot: ${fresh.map(nm).join(', ')}.` : '', mine.length ? `Für ${me.short} bedeutet das: ${mine.length} Spieler sind unterwegs – die Belastung steigt, die Moral auch.` : `Aus dem Kader von ${me.short} ist diesmal niemand dabei.`].filter(Boolean), tone: mine.length ? 'top' : 'ok', player: mine[0]?.id });
+}
+
 // v9.1 Reallife-Ticker: real stories of 2026/27 during the first weeks of a 2026 career
 export function writeRealNews(world) {
   if (world.userClubId == null || world.season !== 2026) return 0;
@@ -620,7 +642,7 @@ export function weeklyNewsroom(world, rng) {
     [wk % 4 === 3, writePoll], [wk >= 2 && wk % 2 === 0, writeTeamOfWeek], [rng.chance(0.4), writeRumourMill],
   ];
   // v9.0.7: transfer market and coach carousel coverage comes first – they only appear when something happened
-  const hot = [[wk >= 4 && wk % 4 === 0, writePlayerOfMonth], [true, writeWindowNews], [true, writeCoachCarousel], [true, writeTransferTicker], [true, writeTransferAnalysis], [wk >= 6 && wk % 3 === 0, writeHotSeat], [wk >= 6 && wk % 5 === 1, writeScorerRace], [rng.chance(0.12), writeStaffStory]];
+  const hot = [[wk >= 5 && wk % 7 === 5, writeNationalSquad], [wk >= 4 && wk % 4 === 0, writePlayerOfMonth], [true, writeWindowNews], [true, writeCoachCarousel], [true, writeTransferTicker], [true, writeTransferAnalysis], [wk >= 6 && wk % 3 === 0, writeHotSeat], [wk >= 6 && wk % 5 === 1, writeScorerRace], [rng.chance(0.12), writeStaffStory]];
   let n = 0;
   for (const [on, fn] of hot) if (on && n < 3 && fn(world, rng)) n++;
   for (const [on, fn] of features) if (on && n < 5 && fn(world, rng)) n++;

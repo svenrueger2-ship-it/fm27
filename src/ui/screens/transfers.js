@@ -141,6 +141,7 @@ function markt(app, el, redraw) {
       <label class="field">Min. Stärke<input class="input" id="f-ovr" type="number" min="30" max="99" value="${esc(f.minOvr)}"></label>
       <label class="field">Max. Ablöse (Mio. €)<input class="input" id="f-price" type="number" min="0" step="0.5" value="${esc(f.maxPrice)}"></label>
       <div class="field"><span>&nbsp;</span><button class="btn primary" id="f-go">Suchen</button></div>
+      <label class="check-real"><input type="checkbox" id="f-real" ${f.realistic ? 'checked' : ''}><span><b>✅ Nur potenzielle Spieler anzeigen</b><small>Ablöse passt ins Transferbudget (${money(transferAvail(app.club))}), Gehalt ins Gehaltsbudget und der Spieler würde zu deinem Verein wechseln</small></span></label>
     </div>${f.sort === 'data' || f.sort === 'moneyball' ? '<p class="small">📈 <b>Daten-Scouting:</b> sortiert nach echter Leistung dieser Saison (Ø-Note, Torbeteiligung pro Spiel, Einsätze) – unabhängig von Ruf und Stärkewert. „Moneyball“ teilt das durch Ablöse + Gehalt und findet unterschätzte Schnäppchen. Mindestens 4 Einsätze.</p>' : ''}<p class="muted">Stärke und Potenzial nicht gescouteter Spieler sind nur Schätzungen (Spanne). Ein Scout liefert exakte Werte und einen Bericht.</p></div>
     <div class="card table-wrap"><table class="tbl"><thead><tr><th>Spieler</th><th>Pos</th><th>Alter</th><th>Verein</th><th>Stärke</th><th>Potenzial</th><th>Marktwert</th><th>Ablöse</th><th></th></tr></thead><tbody>
     ${res.slice(0, app.tf.lim || (IS_MOBILE ? 40 : 120)).map(({ p, est, price, ds, dpm }) => { const c = p.clubId ? w.clubs[p.clubId] : null; const watched = w.scouting.watch.includes(p.id);
@@ -150,7 +151,8 @@ function markt(app, el, redraw) {
       <td><button class="btn sm" data-watch="${p.id}">${watched ? '★' : '☆'}</button></td></tr>`; }).join('') || `<tr><td colspan="9" class="muted">${f.sort === 'data' || f.sort === 'moneyball' ? 'Noch keine Leistungsdaten – sobald Spieler mindestens 4 Einsätze haben (oder Daten aus der Vorsaison vorliegen), erscheinen sie hier.' : 'Keine Spieler gefunden.'}</td></tr>`}
     </tbody></table>${res.length > (app.tf.lim || (IS_MOBILE ? 40 : 120)) ? '<div class="row-actions center"><button class="btn sm" id="f-more">Mehr anzeigen</button></div>' : ''}</div>`;
   el.querySelector('#f-more')?.addEventListener('click', () => { app.tf.lim = (app.tf.lim || 40) + 40; redraw(); });
-  const read = () => { f.name = el.querySelector('#f-name').value; f.pos = el.querySelector('#f-pos').value; f.league = el.querySelector('#f-league').value; f.sort = el.querySelector('#f-sort').value; f.maxAge = el.querySelector('#f-age').value; f.minOvr = el.querySelector('#f-ovr').value; f.maxPrice = el.querySelector('#f-price').value; };
+  const read = () => { f.name = el.querySelector('#f-name').value; f.pos = el.querySelector('#f-pos').value; f.league = el.querySelector('#f-league').value; f.sort = el.querySelector('#f-sort').value; f.maxAge = el.querySelector('#f-age').value; f.minOvr = el.querySelector('#f-ovr').value; f.maxPrice = el.querySelector('#f-price').value; f.realistic = el.querySelector('#f-real').checked; };
+  el.querySelector('#f-real').onchange = () => { read(); redraw(); };
   el.querySelector('#f-go').onclick = () => { read(); redraw(); };
   el.querySelectorAll('select').forEach((s) => (s.onchange = () => { read(); redraw(); }));
   el.querySelector('#f-name').onkeydown = (e) => { if (e.key === 'Enter') { read(); redraw(); } };

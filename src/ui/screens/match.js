@@ -549,9 +549,51 @@ function liveMatch(app, el, params) {
       const pct = Math.min(100, (engine.time / 5700) * 100);
       const pr = O.querySelector('#prog'); if (pr) pr.style.width = pct + '%';
       const ps = O.querySelector('#pscore'); if (ps) ps.textContent = `${engine.clockText()} · ${T0.score} : ${T1.score}`;
-      if (done) { O.classList.remove('show'); report(); } else setTimeout(tick, 0);
+      if (done) { if (app.settings.instantTicker === false) { O.classList.remove('show'); report(); } else playHighlights(O, () => { O.classList.remove('show'); report(); }); } else setTimeout(tick, 0);
     };
     setTimeout(tick, 30);
+  }
+
+  // v10.0 Highlight-Ticker: after the instant simulation the match is replayed in ~10 seconds – scoreboard,
+  // ticker lines, chances, cards and a big goal card with the scorer's photo. Skippable.
+  function playHighlights(O, done) {
+    const KEEP = { goal: 1, yellow: 1, red: 1, penalty: 1, save: 1, miss: 1, var: 1, injury: 1, halftime: 1 };
+    const evs = engine.events.filter((e) => KEEP[e.type] && !(e.type === 'var' && !e.overturned)).slice(0, 40);
+    const pl = (e) => { const T = engine.teams[e.team]; const mp = T?.players.find((x) => x.id === e.player); return mp?.data || w.players[e.player] || null; };
+    const ICON = { goal: '⚽', yellow: '🟨', red: '🟥', penalty: '🎯', save: '🧤', miss: '💨', var: '📺', injury: '🩹', halftime: '⏸️' };
+    let sc = [0, 0], i = 0, stop = false, timer = null;
+    O.innerHTML = `<div class="hl"><div class="hl-board" style="--h1:${H.colors.primary};--a1:${A.colors.primary}">
+        <div class="hl-team">${crest(H, 54)}<b>${esc(H.short)}</b></div><div class="hl-score"><strong id="hl-s">0 : 0</strong><small id="hl-m">0'</small></div><div class="hl-team">${crest(A, 54)}<b>${esc(A.short)}</b></div></div>
+      <div class="hl-mom"><i id="hl-mom" style="width:50%"></i></div>
+      <div class="hl-feed" id="hl-feed"></div><div class="hl-goal" id="hl-goal"></div>
+      <div class="row-actions center"><button class="btn ghost" id="hl-skip">⏭ Überspringen</button></div></div>`;
+    const feed = O.querySelector('#hl-feed'), goalBox = O.querySelector('#hl-goal');
+    let mom = 50;
+    const finish = () => { if (stop) return; stop = true; clearTimeout(timer); done(); };
+    O.querySelector('#hl-skip').onclick = finish;
+    const step = () => {
+      if (stop) return;
+      if (i >= evs.length) { O.querySelector('#hl-m').textContent = 'Abpfiff'; timer = setTimeout(finish, 1300); return; }
+      const e = evs[i++], p = pl(e);
+      O.querySelector('#hl-m').textContent = e.minuteText || `${e.minute}'`;
+      if (e.type === 'goal') sc[e.team]++;
+      if (e.type === 'var' && e.overturned && e.score) sc = e.score.slice();
+      O.querySelector('#hl-s').textContent = `${sc[0]} : ${sc[1]}`;
+      mom = Math.max(8, Math.min(92, mom + (e.team === 0 ? 1 : -1) * ({ goal: 14, penalty: 8, save: -4, miss: 5 }[e.type] || 2)));
+      O.querySelector('#hl-mom').style.width = mom + '%';
+      const line = document.createElement('div');
+      line.className = `hl-line t${e.team} hl-e-${e.type}`;
+      line.innerHTML = `<span class="hl-min">${esc(e.minuteText || '')}</span><span class="hl-ico">${ICON[e.type] || '•'}</span><span class="hl-txt">${esc(e.text || '')}</span>`;
+      feed.prepend(line);
+      while (feed.children.length > 6) feed.lastChild.remove();
+      if (e.type === 'goal') {
+        const C = e.team === 0 ? H : A;
+        goalBox.innerHTML = `<div class="hl-gc" style="--c1:${C.colors.primary};--c2:${C.colors.secondary}"><b>TOR!</b>${p ? portrait(p, C, 120) : crest(C, 90)}<span>${esc(p ? `${p.firstName} ${p.lastName}`.trim() : C.name)}</span><em>${esc(e.minuteText || '')} · ${sc[0]}:${sc[1]}</em></div>`;
+        goalBox.classList.remove('show'); void goalBox.offsetWidth; goalBox.classList.add('show');
+        timer = setTimeout(step, 1900);
+      } else timer = setTimeout(step, e.type === 'halftime' ? 900 : 520);
+    };
+    timer = setTimeout(step, 400);
   }
 
   function report() {

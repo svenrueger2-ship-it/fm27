@@ -6,7 +6,7 @@ import { clamp } from '../core/rng.js';
 import { money } from '../core/fmt.js';
 import { ensureMood, moodChange } from './events.js';
 import { ensurePolitics, STYLES } from './politics.js';
-import { ensureBiz } from './clubbiz.js';
+import { ensureBiz, makeInvestorOffer } from './clubbiz.js';
 import { computeTable } from './season.js';
 
 export const AGM_WEEK = 14;
@@ -53,8 +53,9 @@ export function weeklyAssembly(world, rng) {
   if (world.week === AGM_WEEK - 2 && A.season !== world.season) {
     const pool = Object.keys(MOTIONS).filter((k) => !MOTIONS[k].needs || MOTIONS[k].needs(world));
     const ms = [];
+    if (B.ausglRequest === world.season && pool.includes('ausgl')) { ms.push('ausgl'); pool.splice(pool.indexOf('ausgl'), 1); } // v10.0 requested by the user
     while (ms.length < 3 && pool.length) ms.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
-    Object.assign(A, { season: world.season, motions: ms, stance: {}, result: null });
+    Object.assign(A, { season: world.season, motions: ms, stance: B.ausglRequest === world.season ? { ausgl: 1 } : {}, result: null });
     news(world, `🏛️ Mitgliederversammlung in zwei Wochen: ${ms.length} Anträge stehen zur Abstimmung. Position beziehen unter „Verein → Politik“.`);
   }
   if (A.season === world.season && !A.result && world.week >= AGM_WEEK) holdAgm(world, rng);
@@ -74,7 +75,7 @@ export function holdAgm(world, rng) {
   const ent = Math.round(clamp(P.approval + rng.range(-7, 7) + (club.budget < 0 ? -6 : 3), 8, 97));
   const votes = A.motions.map((k) => {
     const m = MOTIONS[k], st = A.stance[k] || 0; // 1 = dafür, -1 = dagegen
-    const yes = Math.round(clamp(m.base + rng.range(-12, 12) + st * (8 + sway), 5, 95));
+    const yes = Math.round(clamp(m.base + (k === 'ausgl' && B.ausglForm ? 18 + (P.approval - 50) * 0.4 : 0) + rng.range(-12, 12) + st * (8 + sway), 5, 97)); // v10.0 a campaign by the club itself convinces more members
     const passed = yes > (k === 'ausgl' ? 75 : 50); // spin-offs need a 3/4 majority
     applyMotion(world, k, passed, club, B);
     if (st) P.approval = clamp(P.approval + ((st > 0) === passed ? 1.5 : -2.5), 0, 100);
@@ -102,7 +103,7 @@ function applyMotion(world, k, ok, club, B) {
   if (k === 'breite') { club.budget -= 5e5; club.finance?.ledger.unshift({ season: world.season, week: world.week + 1, rows: [{ key: 'facilities', label: 'Breitensport-Förderung (Mitgliederbeschluss)', amount: -5e5 }], net: -5e5 }); moodChange(world, 0, 2); }
   if (k === 'fee') { B.fee = (B.fee || 72) + 12; B.members = Math.round(B.members * 0.97); }
   if (k === 'stehplatz') moodChange(world, 0, 3);
-  if (k === 'ausgl') { B.ausgliederung = true; moodChange(world, 3, -4); }
+  if (k === 'ausgl') doAusgliederung(world, club, B, B.ausglForm || 'GmbH & Co. KGaA');
   if (k === 'invest') { B.no50 = false; B.investorOpen = world.season; }
   if (k === 'ehren') moodChange(world, 0, 1);
 }
@@ -183,4 +184,61 @@ export function setPhilosophy(world, style) {
   P.president.style = style; P.philSeason = world.season;
   moodChange(world, 0, STYLES[style].fans);
   return { ok: true, msg: `Neue Vereinsphilosophie: ${STYLES[style].name}` };
+}
+
+// ------------------------------------------------------------------ v10.0 Ausgliederung on request
+export const AUSGL_FORMS = {
+  'GmbH & Co. KGaA': { icon: '🏢', text: 'Der e. V. bleibt Komplementär und behält die Kontrolle – Modell BVB, Hertha, Köln.', inv: 1.15, fans: -4 },
+  AG: { icon: '📈', text: 'Aktiengesellschaft mit Aufsichtsrat – Anteile lassen sich leichter verkaufen. Modell FC Bayern, Eintracht Frankfurt.', inv: 1.25, fans: -6 },
+  GmbH: { icon: '🏛️', text: 'Schlanke GmbH, der Verein hält die Anteile – Modell Leverkusen, Wolfsburg (Konzernklubs).', inv: 1.1, fans: -3 },
+};
+export function ausgliederungInfo(world) {
+  const club = world.clubs[world.userClubId], B = ensureBiz(world, club), R = rule50(world, club), A = ensureAgm(world);
+  const done = B.ausgliederung ? (typeof B.ausgliederung === 'object' ? B.ausgliederung : { form: 'GmbH & Co. KGaA', season: null }) : null;
+  return { done, needsVote: R.applies, requested: B.ausglRequest >= world.season, onAgenda: A.season === world.season && !A.result && A.motions.includes('ausgl'), tried: B.ausglTried === world.season, no50: !!B.no50, cost: Math.round((150000 + club.rep * 4000) / 1e4) * 1e4 };
+}
+function doAusgliederung(world, club, B, form) {
+  const F = AUSGL_FORMS[form] || AUSGL_FORMS['GmbH & Co. KGaA'];
+  B.ausgliederung = { form, season: world.season };
+  B.ausglInv = F.inv; B.investorOpen = world.season;
+  moodChange(world, 4, F.fans);
+  B.members = Math.round((B.members || 10000) * 0.98);
+  if (world.fans) world.fans.ultras = clamp((world.fans.ultras ?? 60) - 6, 0, 100);
+  news(world, `🏢 Ausgliederung beschlossen: Die Profiabteilung von ${club.name} wird zur ${form}. Investoren und strategische Partner können jetzt einsteigen.`);
+}
+/** The user starts the spin-off: board decision (no 50+1), AGM agenda or an extraordinary meeting right now. */
+export function requestAusgliederung(world, rng, { form = 'GmbH & Co. KGaA', mode = 'agenda' } = {}) {
+  const club = world.clubs[world.userClubId], B = ensureBiz(world, club), I = ausgliederungInfo(world), P = ensurePolitics(world, rng);
+  if (I.done) return { ok: false, text: 'Die Profiabteilung ist bereits ausgegliedert.' };
+  B.ausglForm = form;
+  if (!I.needsVote) { doAusgliederung(world, club, B, form); return { ok: true, passed: true, text: `Der Vorstand hat die Ausgliederung zur ${form} beschlossen.` }; }
+  if (mode === 'agenda') {
+    const A = ensureAgm(world);
+    if (A.season === world.season && !A.result) { if (!A.motions.includes('ausgl')) A.motions.push('ausgl'); A.stance.ausgl = 1; }
+    else B.ausglRequest = A.season === world.season && A.result ? world.season + 1 : world.season;
+    return { ok: true, text: 'Der Antrag steht auf der Tagesordnung der nächsten Mitgliederversammlung (3/4-Mehrheit nötig).' };
+  }
+  if (I.tried) return { ok: false, text: 'Eine außerordentliche Versammlung gab es in dieser Saison schon.' };
+  B.ausglTried = world.season;
+  club.budget -= I.cost;
+  club.finance?.ledger.unshift({ season: world.season, week: world.week + 1, rows: [{ key: 'facilities', label: 'Außerordentliche Mitgliederversammlung & Kampagne', amount: -I.cost }], net: -I.cost });
+  const yes = Math.round(clamp(56 + (P.approval - 50) * 0.8 + rng.range(-9, 13) + (club.budget < 0 ? 9 : 0) - (B.no50 ? 18 : 0) - ((world.fans?.ultras ?? 60) > 70 ? 6 : 0), 5, 97));
+  const passed = yes > 75;
+  if (passed) doAusgliederung(world, club, B, form);
+  else { P.approval = clamp(P.approval - 4, 0, 100); moodChange(world, -2, -2); }
+  const text = `🗳️ Außerordentliche Mitgliederversammlung zur Ausgliederung (${form}): ${yes} % Ja – ${passed ? 'angenommen! Die 3/4-Mehrheit steht.' : 'abgelehnt, die nötige 3/4-Mehrheit wurde verfehlt.'}`;
+  news(world, text);
+  return { ok: true, passed, yes, text };
+}
+/** After the spin-off: actively look for a strategic partner (creates an investor offer right away). */
+export function seekPartner(world, rng) {
+  const club = world.clubs[world.userClubId], B = ensureBiz(world, club);
+  if (!B.ausgliederung) return { ok: false, text: 'Erst nach der Ausgliederung möglich.' };
+  if (B.investorOffer) return { ok: false, text: 'Es liegt schon ein Angebot vor – Entscheidung unter „Finanzen“.' };
+  if (B.partnerSought === world.season) return { ok: false, text: 'Die Partnersuche läuft diese Saison schon.' };
+  B.partnerSought = world.season;
+  makeInvestorOffer(world, rng);
+  const o = B.investorOffer;
+  if (o && B.ausglInv) o.money = Math.round(o.money * B.ausglInv / 1e5) * 1e5;
+  return { ok: !!o, text: o ? `${o.name} bietet ${money(o.money)} für ${o.share} % – Entscheidung unter „Finanzen“.` : 'Kein Partner gefunden.' };
 }

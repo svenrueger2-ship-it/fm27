@@ -92,6 +92,7 @@ export function dashboardScreen(app, el) {
       <div class="card"><h3>⭐ Schlüsselspieler</h3>${top.map((p) => `<div class="mini-player" data-p="${p.id}">${portrait(p, club, 36)}<span>${esc(shortName(p))}<br><small>${p.pos} · ${p.stats.goals} Tore · ${p.stats.assists} Vorl.</small></span><b class="${ratingClass(p.ovr)}" style="font-family:var(--display);font-size:1.4rem">${p.ovr}</b></div>`).join('')}</div>
     </div>
     ${homeNews(w)}
+    ${lastRound(w, L)}
     <div class="grid-2">
       <div class="card"><h3>🧭 Stimmung im Verein</h3>
         <div class="kv"><span>Vorstand</span><b>${mood.board} · ${moodTxt(mood.board)}</b></div>${meter(mood.board)}
@@ -236,6 +237,15 @@ function radar(p) {
   return `<svg viewBox="-28 -6 256 196" class="radar">${rings}<polygon points="${shape}" fill="rgba(61,220,132,.28)" stroke="#3ddc84" stroke-width="2"/>${labels}</svg>`;
 }
 
+
+// v10.0: results of the last match day of the user's league
+function lastRound(w, L) {
+  const md = (L.fixtures[w.week - 1] || []).filter((m) => m.hg != null);
+  if (!md.length) return '';
+  const tot = md.reduce((s, m) => s + m.hg + m.ag, 0);
+  return `<div class="card last-round"><div class="row-between"><h3>📋 ${esc(L.name)} · ${w.week}. Spieltag</h3><small class="muted">${tot} Tore · Ø ${(tot / md.length).toFixed(1).replace('.', ',')}</small></div>
+    <div class="lr-grid">${md.map((m) => { const H = w.clubs[m.h], A = w.clubs[m.a], me = m.h === w.userClubId || m.a === w.userClubId; return `<div class="lr ${me ? 'me' : ''}" data-club="${m.h}"><span>${crest(H, 22)}<b>${esc(H.short)}</b></span><strong class="${m.hg > m.ag ? 'hw' : m.hg < m.ag ? 'aw' : ''}">${m.hg}:${m.ag}</strong><span class="r"><b>${esc(A.short)}</b>${crest(A, 22)}</span></div>`; }).join('')}</div></div>`;
+}
 
 // v9.1: the latest newspaper stories with press photos on the home screen
 function homeNews(w) {

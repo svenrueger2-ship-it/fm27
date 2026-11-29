@@ -497,6 +497,13 @@ export function searchMarket(world, f = {}) {
     const price = askingPrice(world, p);
     if (f.maxPrice && price > f.maxPrice) continue;
     if (f.name && !(`${p.firstName} ${p.lastName}`.toLowerCase().includes(f.name.toLowerCase()))) continue;
+    if (f.realistic) { // v10.0 "nur potenzielle Spieler": affordable, would join and the seller can let him go
+      const me = world.clubs[uc], seller = p.clubId ? world.clubs[p.clubId] : null;
+      if (seller && price > transferAvail(me)) continue;
+      if (p.loan || (seller && seller.squad.length <= 19) || (p.clubId && world.hot?.humans?.some((h) => h.clubId === p.clubId))) continue;
+      const d = contractDemand(world, p, me);
+      if (!d.willing || !wageRoom(world, me, d.wage)) continue;
+    }
     out.push({ p, est, price });
   }
   if (f.sort === 'data' || f.sort === 'moneyball') for (const r of out) { r.ds = dataScore(r.p); r.dpm = r.ds / Math.max(0.25, (r.p.clubId ? r.price : 0) / 1e6 + 0.25 + r.p.wage * 2 / 1e6); }

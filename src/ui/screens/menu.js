@@ -368,6 +368,7 @@ function settingsForm(app, tab = app.setTab || 'anzeige') {
       ${sel('s-sp', 'Standard-Spielgeschwindigkeit', '', s.speed, [[1, '1x'], [2, '2x'], [4, '4x'], [8, '8x'], ['highlights', 'Nur Highlights']])}
       ${sel('s-cam', 'Standard-Kamera', '', s.camera, CAMERA_MODES)}
       ${tog('s-rep', 'Wiederholungen nach Toren', 'Multi-Kamera-Replay nach jedem Treffer', s.replays !== false)}
+      ${tog('s-itick', 'Highlight-Ticker bei der Sofortsimulation', 'Das Spiel läuft in ca. 10 Sekunden mit Toren, Karten und Torkarte ab (überspringbar)', s.instantTicker !== false)}
       ${tog('s-hl', 'Highlights nach dem Abpfiff', 'Unity/Unreal: Tore und Großchancen als Zusammenschnitt', s.highlights !== false)}
       ${tog('s-wfx', 'Wetter-Effekte', 'Regen, Schnee und Nebel im Stadion', s.weatherFx !== false)}
       ${tog('s-pyro', 'Pyrotechnik & Rauch', 'Bengalos und Rauch in den Fankurven', s.pyro !== 'aus')}
@@ -411,7 +412,7 @@ function bindSettings(app, root, redraw) {
     's-q': (v) => (s.quality = v), 's-sp': (v) => (s.speed = v === 'highlights' ? v : +v), 's-cam': (v) => (s.camera = v), 's-ui': (v) => (s.uiScale = +v),
     's-theme': (v) => (s.theme = v), 's-ev': (v) => { s.events = v; if (window.ufm?.world) window.ufm.world.eventRate = v; }, 's-mode': (v) => (s.mode = v), 's-vol': (v) => (s.volume = +v), 's-crowd': (v) => (s.crowd = +v), 's-eng': (v) => (s.engine3d = v),
   };
-  const bools = { 's-remind': 'reminders', 's-msp': 'manualSP', 's-anim': 'animations', 's-story': 'story', 's-acht': 'achToasts', 's-rep': 'replays', 's-hl': 'highlights', 's-wfx': 'weatherFx', 's-var': 'var', 's-commbar': 'commBar', 's-l3': 'lowerThirds', 's-conf': 'confToasts', 's-fps': 'fps', 's-chants': 'chants', 's-ann': 'announcer', 's-com': 'commentary', 's-auto': 'autosave', 's-subs': 'autoSubs' };
+  const bools = { 's-remind': 'reminders', 's-msp': 'manualSP', 's-anim': 'animations', 's-story': 'story', 's-acht': 'achToasts', 's-rep': 'replays', 's-hl': 'highlights', 's-itick': 'instantTicker', 's-wfx': 'weatherFx', 's-var': 'var', 's-commbar': 'commBar', 's-l3': 'lowerThirds', 's-conf': 'confToasts', 's-fps': 'fps', 's-chants': 'chants', 's-ann': 'announcer', 's-com': 'commentary', 's-auto': 'autosave', 's-subs': 'autoSubs' };
   const commit = () => { saveSettings(s); applyTheme(s, window.ufm?.world ? window.ufm.club : null); toast('Einstellungen gespeichert', 1200); };
   for (const [id, fn] of Object.entries(map)) { const el = $(`#${id}`); if (!el) continue; el.addEventListener(el.type === 'range' ? 'input' : 'change', () => { fn(el.value); if (el.nextElementSibling?.tagName === 'OUTPUT') el.nextElementSibling.textContent = `${Math.round(el.value * 100)} %`; }); el.addEventListener('change', commit); }
   for (const [id, key] of Object.entries(bools)) { const el = $(`#${id}`); if (el) el.addEventListener('change', () => { s[key] = el.checked; commit(); }); }

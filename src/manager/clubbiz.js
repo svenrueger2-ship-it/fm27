@@ -13,13 +13,16 @@ const per = (n) => Math.round(n / 1e5) * 1e5;
 const mio = (n) => `${money(n)}`;
 const OWNERS = [['Gulf Sports Investment', 'Staatsfonds'], ['Redwood Capital', 'US-Investor'], ['Aurora Holdings', 'Konsortium'], ['Silk Road Sports', 'Investor aus Asien'], ['Nordlicht Beteiligungen', 'Unternehmer']];
 
+// v10.0: real legal forms – these professional departments are already spun off in reality
+export const REAL_AUSGL = { FCB: 'AG', BVB: 'GmbH & Co. KGaA', SGE: 'AG', VFB: 'AG', HSV: 'AG', BSC: 'GmbH & Co. KGaA', KOE: 'GmbH & Co. KGaA', B04: 'GmbH', WOB: 'GmbH', TSG: 'GmbH', RBL: 'GmbH', FCA: 'GmbH & Co. KGaA', H96: 'GmbH & Co. KGaA', SVW: 'GmbH & Co. KGaA', BMG: 'GmbH', FCK: 'GmbH & Co. KGaA' };
 export function ensureBiz(world, club = world.clubs[world.userClubId]) {
-  if (club.biz) return club.biz;
+  if (club.biz) { if (club.biz.ausgliederung == null && !club.biz.ausglReal && REAL_AUSGL[club.short] && !club.women) { club.biz.ausglReal = true; club.biz.ausgliederung = { form: REAL_AUSGL[club.short], season: null, real: true }; } return club.biz; }
   const tier = leagueOf(world, club).tier ?? 1;
   club.biz = {
     members: Math.round(clamp(Math.pow(club.rep / 100, 2.6) * 330000 * (tier === 1 ? 1 : 0.7) * (club.women ? 0.04 : 1), club.women ? 600 : 2500, 400000) / 100) * 100,
     fee: 72, shop: 1, owner: null, investorOffer: null, licence: null, credit: 0, warnings: 0, deduction: 0, transferBan: false,
   };
+  if (REAL_AUSGL[club.short] && !club.women) { club.biz.ausglReal = true; club.biz.ausgliederung = { form: REAL_AUSGL[club.short], season: null, real: true }; }
   return club.biz;
 }
 
@@ -55,7 +58,7 @@ export function weeklyBiz(world, rng) {
   if (!B.investorOffer && world.week >= 4 && world.week % 7 === 0 && !(club.biz?.no50 && club.biz?.owner == null && world.leagues.find((l) => l.id === club.leagueId)?.country === 'DE') && rng.chance((0.18 + (club.budget < 0 ? 0.3 : 0) + (club.biz?.investorOpen ? 0.15 : 0)) * styleOf(world).investor * (club.biz?.no50 ? 0.3 : 1))) makeInvestorOffer(world, rng);
 }
 
-function makeInvestorOffer(world, rng) {
+export function makeInvestorOffer(world, rng) {
   const club = world.clubs[world.userClubId], B = ensureBiz(world, club);
   const de = country(world, club) === 'DE';
   const cur = B.owner?.share || 0;
@@ -80,7 +83,7 @@ export function answerInvestor(world, accept, rng = { next: Math.random, range: 
   if (!accept) { moodChange(world, -1, 3); return 'Angebot abgelehnt – die Fans freuen sich, der Vorstand ist skeptisch.'; }
   const vote = shareVote(world, o, rng); // v9.0: under 50+1 the members decide
   if (!vote.ok) return vote.text || 'Die Mitglieder lehnen den Anteilsverkauf ab.';
-  if (B.ausgliederung) o.money = Math.round(o.money * 1.15 / 1e5) * 1e5;
+  if (B.ausgliederung) o.money = Math.round(o.money * (B.ausglInv || 1.15) / 1e5) * 1e5;
   club.budget += o.money;
   club.finance?.ledger.unshift({ season: world.season, week: world.week + 1, rows: [{ key: 'sponsors', label: `Investor ${o.name} (${o.share} %)`, amount: o.money }], net: o.money });
   const share = (B.owner?.share || 0) + o.share;

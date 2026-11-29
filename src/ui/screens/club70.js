@@ -1,11 +1,11 @@
 // v7.0 screens: museum (3D), fans & ultras, club politics, pitch & weather, youth 2.0
-import { crest, esc, money, toast, flag, pname, ratingClass } from '../dom.js';
+import { crest, esc, money, toast, flag, pname, ratingClass, confirmDialog } from '../dom.js';
 import { newRng, userLeague } from '../../manager/season.js';
 import { trophies, legendsOf, kitGallery, retireNumber, canRetire } from '../../manager/museum.js';
 import { createMuseum } from '../../render/museum3d.js';
 import { ensureFans, currentDemand, answerDemand, COLLECTIONS, chooseCollection, seasonTicketQuote, sellSeasonTickets, PROTESTS } from '../../manager/fans.js';
 import { ensurePolitics, STYLES, FACTIONS, REQUESTS, endorse, requestVote } from '../../manager/politics.js';
-import { ensureAgm, MOTIONS, setStance, holdAgm, agmPending, AGM_WEEK, rule50, isPresident, syncPresident, setPhilosophy } from '../../manager/assembly.js';
+import { ensureAgm, MOTIONS, setStance, holdAgm, agmPending, AGM_WEEK, rule50, isPresident, syncPresident, setPhilosophy, ausgliederungInfo, requestAusgliederung, seekPartner, AUSGL_FORMS } from '../../manager/assembly.js';
 import { ensureBiz } from '../../manager/clubbiz.js';
 import { ensurePitch, pitchLabel, PITCH_UPGRADES, KEEPER_COST, buyPitch, conditions, WEATHER_NAME } from '../../manager/weather.js';
 import { ensureRefs, refFor, REF_STYLE } from '../../manager/referees.js';
@@ -97,10 +97,20 @@ export function politicsScreen(app, el) {
         ${A.result.votes.map((v) => `<div class="kv"><span>${MOTIONS[v.k].icon} ${esc(MOTIONS[v.k].text)}${v.st ? ` <small class="muted">(du: ${ST[v.st]})</small>` : ''}</span><b class="${v.passed ? 'good' : 'bad'}">${v.yes} % · ${v.passed ? 'angenommen' : 'abgelehnt'}</b></div>`).join('')}`
       : `<p class="muted small">Die nächste Versammlung wird zwei Wochen vor dem ${AGM_WEEK}. Spieltag angekündigt.</p>`}</div>`;
     const invCard = `<div class="card"><h3>🏦 Eigentümer & 50+1</h3><div class="kv"><span>50+1</span><b>${esc(R50.label)}</b></div>
-      <div class="kv"><span>Profiabteilung</span><b>${B.ausgliederung ? '🏢 ausgegliedert (KGaA)' : 'e. V.'}</b></div>
+      <div class="kv"><span>Profiabteilung</span><b>${B.ausgliederung ? `🏢 ausgegliedert (${esc(typeof B.ausgliederung === 'object' ? B.ausgliederung.form : 'GmbH & Co. KGaA')})` : 'e. V.'}</b></div>
       <div class="kv"><span>Satzung</span><b>${B.no50 ? '🛡️ Anteilsverkauf verboten' : B.investorOpen ? '🏦 Investorengespräche erlaubt' : 'Standard'}</b></div>
       ${B.owner ? `<div class="kv"><span>Investor</span><b>${esc(B.owner.name)} · ${B.owner.share} %</b></div><div class="kv"><span>Bedingung</span><b>${esc(B.owner.demand)} ${(B.owner.record || []).join('')}</b></div>${B.owner.strikes ? `<p class="small bad">⚠️ Ziel zuletzt verfehlt – beim zweiten Mal in Folge fordert der Investor eine Ausgleichszahlung.</p>` : ''}` : '<p class="small muted">Kein Investor beteiligt.</p>'}
       ${B.investorOffer ? `<p class="small">📨 Offenes Angebot von <b>${esc(B.investorOffer.name)}</b> – Entscheidung unter „Finanzen“.${R50.applies ? ' Unter 50+1 stimmen danach die Mitglieder ab.' : ''}</p>` : ''}</div>`;
+    const AI = ausgliederungInfo(w);
+    const ausglCard = `<div class="card ausgl-card"><h3>🏢 Ausgliederung der Profiabteilung</h3>
+      ${AI.done ? `<p>Die Profis spielen ${AI.done.real ? 'schon seit Jahren (wie in der Realität)' : `seit ${AI.done.season ? sl(AI.done.season) : 'einigen Jahren'}`} in der <b>${esc(AI.done.form)}</b>. ${esc(AUSGL_FORMS[AI.done.form]?.text || '')}</p>
+        <p class="small muted">Investoren zahlen mehr, strategische Partner können einsteigen${AI.needsVote ? ' – bei Anteilsverkäufen hat der e. V. unter 50+1 weiter die Mehrheit' : ''}.</p>
+        <div class="row-actions"><button class="btn primary sm" id="ag-partner">🤝 Strategischen Partner suchen</button></div>`
+      : `<p class="small muted">Gliedere die Profiabteilung aus dem eingetragenen Verein aus. Danach zahlen Investoren mehr und du kannst aktiv Partner suchen. ${AI.needsVote ? 'Unter 50+1 entscheiden die Mitglieder – nötig ist eine <b>3/4-Mehrheit</b>. Die Fans sehen das kritisch.' : 'Dein Verein unterliegt nicht 50+1 – der Vorstand entscheidet allein.'}</p>
+        <div class="ausgl-forms">${Object.entries(AUSGL_FORMS).map(([k, F], i) => `<label class="ausgl-f"><input type="radio" name="agf" value="${esc(k)}" ${i === 0 ? 'checked' : ''}><span>${F.icon} <b>${esc(k)}</b><small>${esc(F.text)}</small></span></label>`).join('')}</div>
+        ${AI.no50 ? '<p class="small bad">⚠️ Die Satzung enthält ein Bekenntnis zu 50+1 – die Mitglieder sind kaum zu überzeugen.</p>' : ''}
+        <div class="row-actions">${AI.needsVote ? `<button class="btn sm" id="ag-agenda" ${AI.onAgenda || AI.requested ? 'disabled' : ''}>📋 ${AI.onAgenda || AI.requested ? 'Steht auf der Tagesordnung ✓' : 'Auf die nächste Mitgliederversammlung'}</button>
+          <button class="btn primary sm" id="ag-now" ${AI.tried ? 'disabled' : ''}>🗳️ Außerordentliche Versammlung jetzt (${money(AI.cost)})</button>` : '<button class="btn primary sm" id="ag-board">🏢 Ausgliederung beschließen</button>'}</div>`}</div>`;
     const philCard = pres ? `<div class="card"><h3>🧭 Deine Vereinsphilosophie</h3><p class="small muted">Als Präsident gibst du die Richtung vor – sie wirkt auf Investoren, Gehaltsbudget und Fans. Einmal pro Saison änderbar.</p><div class="pol-req">${Object.entries(STYLES).map(([k, s]) => `<button class="btn ${P.president.style === k ? 'primary' : 'ghost'}" data-phil="${k}" ${P.philSeason === w.season && P.president.style !== k ? 'disabled' : ''}><b>${s.icon} ${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`).join('')}</div>
       ${w.coach ? `<div class="kv"><span>Dein Cheftrainer</span><b>${esc(w.coach.name)} ${'★'.repeat(w.coach.quality)} <button class="btn sm" onclick="window.ufm.go('tactics')">Trainer verwalten</button></b></div>` : ''}</div>` : '';
     const half = `${w.season}-${w.week < 17 ? 1 : 2}`;
@@ -116,12 +126,18 @@ export function politicsScreen(app, el) {
         <div class="card"><h3>📝 Antrag an den Aufsichtsrat</h3>${P.requestHalf === half ? '<p class="muted">In dieser Saisonhälfte hast du schon einen Antrag gestellt.</p>' : '<p class="small muted">Einmal pro Saisonhälfte. Mindestens 3 von 5 Stimmen nötig – eine Ablehnung kostet etwas Vertrauen.</p>'}
           <div class="pol-req">${Object.entries(REQUESTS).map(([k, r]) => `<button class="btn ghost" data-req="${k}" ${P.requestHalf === half ? 'disabled' : ''}><b>${r.icon} ${esc(r.name)}</b><small>${esc(r.desc)}</small></button>`).join('')}</div></div>
       </div>
-      <div class="grid-2">${agmCard}${invCard}</div>${philCard}
+      <div class="grid-2">${agmCard}${invCard}</div>${ausglCard}${philCard}
       <div class="card"><h3>📜 Protokoll</h3>${P.log.slice(0, 10).map((x) => `<p class="small"><span class="muted">${sl(x.season)} W${x.week + 1}</span> ${esc(x.text)}</p>`).join('') || '<p class="muted">Noch keine Sitzungen.</p>'}</div></div>`;
     el.querySelectorAll('[data-end]').forEach((b) => (b.onclick = () => { const i = +b.dataset.end; if (i < 0) { P.endorse = null; toast('Du bleibst neutral'); } else toast(endorse(w, i).msg); draw(); }));
     el.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { const [k, v] = b.dataset.st.split(':'); setStance(w, k, +v); draw(); }));
     el.querySelector('#agm-go')?.addEventListener('click', () => { const r = holdAgm(w, newRng(w)); toast(`Entlastung: ${r.ent} % Ja`); app.autosave?.(); draw(); });
     el.querySelectorAll('[data-phil]').forEach((b) => (b.onclick = () => { const r = setPhilosophy(w, b.dataset.phil); toast(r.msg || 'Nicht möglich'); draw(); }));
+    const agForm = () => el.querySelector('input[name=agf]:checked')?.value || 'GmbH & Co. KGaA';
+    const agRun = (mode) => { const r = requestAusgliederung(w, newRng(w), { form: agForm(), mode }); toast(r.text, 4200); app.autosave?.(); draw(); };
+    el.querySelector('#ag-agenda')?.addEventListener('click', () => agRun('agenda'));
+    el.querySelector('#ag-board')?.addEventListener('click', () => agRun('board'));
+    el.querySelector('#ag-now')?.addEventListener('click', async () => { if (await confirmDialog(`Außerordentliche Mitgliederversammlung einberufen? Kosten: ${money(AI.cost)}. Für die Ausgliederung braucht es 75 % Ja-Stimmen – scheitert sie, sinkt das Vertrauen der Mitglieder.`, 'Einberufen')) agRun('now'); });
+    el.querySelector('#ag-partner')?.addEventListener('click', () => { const r = seekPartner(w, newRng(w)); toast(r.text, 4200); draw(); });
     el.querySelectorAll('[data-req]').forEach((b) => (b.onclick = () => { const r = requestVote(w, b.dataset.req, newRng(w)); toast(r.granted ? '✅ Antrag angenommen' : r.ok ? '❌ Antrag abgelehnt' : r.msg); draw(); }));
   };
   draw();

@@ -6,7 +6,7 @@ import { esc, crest, portrait, coachFace } from './dom.js';
 const BADGE = {
   transfer: '✍️ OFFIZIELL', analyse: '🔍 ANALYSE', trainer: '🎠 NEUER TRAINER', krise: '🔥 KRISE', torjaeger: '👟 TORJÄGER',
   fenster: '🪟 TRANSFERFENSTER', bilanz: '💰 BILANZ', deadline: '⏰ DEADLINE DAY', boulevard: '📸 EXKLUSIV', interview: '🎙️ INTERVIEW',
-  portrait: '🌱 TALENT', saison: '🏆 SAISON', welt: '🌍 REALLIFE', kolumne: '🖋️ KOLUMNE', geruecht: '🔎 GERÜCHT', elf: '⭐ ELF DER WOCHE', potm: '🏅 SPIELER DES MONATS',
+  portrait: '🌱 TALENT', saison: '🏆 SAISON', welt: '🌍 REALLIFE', kolumne: '🖋️ KOLUMNE', geruecht: '🔎 GERÜCHT', elf: '⭐ ELF DER WOCHE', potm: '🏅 SPIELER DES MONATS', nati: '🇩🇪 NATIONALMANNSCHAFT',
 };
 
 /** Picks what the photo shows: { club, from, player, coach } */
