@@ -501,3 +501,8 @@ export function writeSeasonReview(world, rank, pts) {
   const M = ensureNewsroom(world);
   if (champ) M.followers = Math.round(M.followers * 1.15);
 }
+
+// v9.0: Deadline Day balance in the boulevard paper
+export function deadlineArticle(world, { title, lead, body }) {
+  return addArticle(world, { type: 'deadline', paper: 'Der Ballblick', author: PAPER_INFO['Der Ballblick'].authors[world.season % 3], style: 'boulevard', kicker: '⏰ Deadline Day', title, lead, body, tone: 'ok' });
+}

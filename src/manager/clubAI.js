@@ -10,6 +10,7 @@ import { PRESETS, FORMATIONS, autoLineup, teamStrength } from '../match/tactics.
 import { makeCoach } from './director.js';
 import { askingPrice, contractDemand, executeTransfer, windowInfo, news, transferAvail, wageRoom } from './transfers.js';
 import { computeTable } from './season.js';
+import { deadlineKey } from './deadlineKey.js';
 
 export const PHILOSOPHIES = {
   star: { label: 'Starensemble', desc: 'kauft fertige Topspieler, verkauft nur ungern', maxAge: 30, potW: 0.15, spend: 0.75, sell: 1.45, loanOut: 0.2 },
@@ -56,7 +57,20 @@ export function ensureClubAI(world, rng) {
 export const coachQuality = (world, club) => (isUser(world, club) ? (world.coach?.quality ?? 3) : club.ai?.coach?.quality ?? 3);
 
 // ------------------------------------------------------------------ squad analysis
+// v9.0 performance: the analysis is cached per club and day – it was recomputed for every rival in every deal.
+// The key changes with the squad, the formation and the injured/suspended players.
+const NEEDS = new WeakMap();
 export function squadNeeds(world, club) {
+  const P = world.players;
+  let off = ''; for (const id of club.squad) { const q = P[id]; if (q && (q.injury > 0 || q.suspension > 0)) off += id + ','; }
+  const key = `${world.season}|${world.week}|${world.day ?? 0}|${club.tactic.formation}|${club.squad.join(',')}|${off}`;
+  const hit = NEEDS.get(club);
+  if (hit && hit.key === key) return hit.val.slice();
+  const val = squadNeedsRaw(world, club);
+  NEEDS.set(club, { key, val });
+  return val.slice();
+}
+function squadNeedsRaw(world, club) {
   const ps = club.squad.map((id) => world.players[id]).filter(Boolean);
   const L = autoLineup(club, world.players, club.tactic.formation);
   const xi = L.xi.map((id) => world.players[id]).filter(Boolean);
@@ -144,7 +158,7 @@ function aiDeal(world, rng, buyer, need, hot) {
     const p = t.p, seller = p.clubId ? world.clubs[p.clubId] : null;
     let fee = t.fee;
     if (seller) {
-      fee = Math.round((t.fee * rng.range(0.8, 0.98)) / 1e4) * 1e4;
+      fee = Math.round((t.fee * (world._dlPanic ? rng.range(1.0, 1.18) : rng.range(0.8, 0.98))) / 1e4) * 1e4; // v9.0: late-night panic buys pay a premium
       let v = sellerVerdict(world, seller, p, fee, rng);
       if (v.v === 'counter' && v.fee <= transferAvail(buyer) * PHILOSOPHIES[buyer.ai.philosophy].spend * 1.1 && v.fee <= transferAvail(buyer)) { fee = v.fee; v = { v: 'yes' }; }
       if (v.v !== 'yes') { buyer.ai.log.unshift(`${world.season}/${world.week + 1}: Angebot für ${p.lastName} abgelehnt`); continue; }
@@ -204,16 +218,17 @@ function aiSurplus(world, rng, club) {
   }
 }
 
-export function aiMarket(world, rng) {
+export function aiMarket(world, rng, opt = {}) {
   if (!windowInfo(world).open) return;
   const clubs = Object.values(world.clubs).filter((c) => !isUser(world, c) && c.ai);
   const deadline = windowInfo(world).closesIn <= 1;
-  const n = deadline ? rng.int(18, 26) : rng.int(9, 15);
+  // v9.0: Deadline Day live runs the market hour by hour (opt.n deals per hour, opt.panic = late-night panic buys)
+  const n = opt.n ?? (deadline ? (world.deadline?.done && world.deadline.key === deadlineKey(world) ? rng.int(3, 6) : rng.int(18, 26)) : rng.int(9, 15));
   for (let i = 0; i < n; i++) {
     const buyer = rng.weighted(clubs, (c) => 0.3 + (c.budget > 3e6 ? 1 : 0.2) * (c.squad.length < 24 ? 2 : 1));
     if (buyer.squad.length >= 30 || buyer.budget < 2e5) continue;
     const need = squadNeeds(world, buyer)[0];
-    if (need) aiDeal(world, rng, buyer, need, deadline && rng.chance(0.3));
+    if (need) aiDeal(world, rng, buyer, need, opt.panic ? rng.chance(0.75) : deadline && rng.chance(0.3));
     aiSurplus(world, rng, buyer);
   }
 }

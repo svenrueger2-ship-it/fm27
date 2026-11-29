@@ -74,10 +74,12 @@ export function autoLineup(club, players, formationName = club.tactic.formation)
 
 export function ensureLineup(club, players) {
   const L = club.lineup;
+  // v9.0 performance: membership via clubId / loan target (O(1)), falls back to the squad list only when unsure
+  const inSq = (id) => { const p = players[id]; if (p && (p.loan ? p.loan.to === club.id : p.clubId === club.id)) return true; return club.squad.includes(id); };
   const valid = L && L.formation === club.tactic.formation && L.xi.length === FORMATIONS[L.formation].length &&
-    L.xi.every((id) => id && club.squad.includes(id) && available(players[id]));
+    L.xi.every((id) => id && inSq(id) && available(players[id]));
   if (!valid) club.lineup = autoLineup(club, players);
-  else club.lineup.bench = (club.lineup.bench || []).filter((id) => club.squad.includes(id) && available(players[id]) && !club.lineup.xi.includes(id));
+  else club.lineup.bench = (club.lineup.bench || []).filter((id) => inSq(id) && available(players[id]) && !club.lineup.xi.includes(id));
   return club.lineup;
 }
 

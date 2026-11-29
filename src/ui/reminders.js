@@ -2,6 +2,7 @@
 // each with a button that leads straight there. Can be hidden for the week or switched off in the settings.
 import { esc, modal, money } from './dom.js';
 import { windowInfo } from '../manager/transfers.js';
+import { deadlineToday, DL_START } from '../manager/deadline.js';
 import { isDirector } from '../manager/director.js';
 import { autoPress } from '../manager/staff.js';
 
@@ -24,6 +25,7 @@ export function forgottenItems(app, fx) {
   const key = club.squad.map((id) => w.players[id]).filter((p) => p && !p.loan).sort((a, b) => b.ovr - a.ovr).slice(0, 11);
   const exp = key.filter((p) => p.contract <= 1 && !p.preContract);
   if (exp.length) out.push({ ico: '📄', text: `Vertrag läuft im Sommer aus: ${exp.slice(0, 4).map(pn).join(', ')}${exp.length > 4 ? ` +${exp.length - 4}` : ''}`, go: 'transfers', tab: 'kader', btn: 'Verlängern' });
+  if (deadlineToday(w) && !(w.deadline?.hour > DL_START)) out.push({ ico: '⏰', text: 'Heute ist Deadline Day – noch nicht live verfolgt', go: 'deadline', btn: 'Live verfolgen' });
   const wi = windowInfo(w);
   if (wi.open && wi.closesIn <= 1) out.push({ ico: '⏰', text: `${wi.name} schließt nach diesem Spieltag`, go: 'transfers', btn: 'Transfers' });
   if (club.squad.length < 18) out.push({ ico: '👥', text: `Nur ${club.squad.length} Spieler im Kader – verstärke dich`, go: 'transfers', btn: 'Transfers' });

@@ -1557,3 +1557,23 @@ body.modal-open .rail:not(.pinned) { width: 84px; box-shadow: none; }
    recalculated on every scroll frame. Solid backgrounds instead. */
 .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(11,10,20,.97); }
 .rail { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* v9.0 Deadline Day */
+.dd-head { position: relative; overflow: hidden; }
+.dd-head.hot { border-color: rgba(255,90,90,.55); box-shadow: 0 0 0 1px rgba(255,90,90,.25), 0 10px 40px rgba(255,60,60,.15); }
+.dd-clock { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.dd-clock small { width: 100%; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+.dd-clock b { font-family: var(--display, inherit); font-size: 3.2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.dd-head.hot .dd-clock b { color: #ff6b6b; animation: ddPulse 1s ease-in-out infinite; }
+@keyframes ddPulse { 50% { opacity: .55; } }
+.dd-bar { height: .5rem; border-radius: 6px; background: rgba(255,255,255,.08); margin: .7rem 0; overflow: hidden; }
+.dd-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4fd1c5, #ffd34a 60%, #ff5a5a); transition: width .4s; }
+.dd-kpis { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .9rem; margin-bottom: .6rem; }
+.dd-feed { display: grid; gap: .35rem; max-height: 60vh; overflow: auto; }
+.dd-item { display: grid; grid-template-columns: 3.2rem 1fr; gap: .5rem; align-items: start; padding: .45rem .6rem; border-radius: 10px; background: rgba(255,255,255,.03); border-left: 3px solid rgba(255,255,255,.15); font-size: .92rem; }
+.dd-item time { font-variant-numeric: tabular-nums; opacity: .7; font-weight: 700; }
+.dd-item .dd-btns, .dd-item .tag { grid-column: 2; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.dd-item.dd-deal { border-left-color: #4fd1c5; } .dd-item.dd-offer { border-left-color: #ffd34a; } .dd-item.dd-call { border-left-color: #b48cff; } .dd-item.dd-rumour { border-left-color: #8aa0c8; } .dd-item.dd-info { border-left-color: #ff8a5a; }
+.dd-item.mine { background: rgba(255,211,74,.08); }
+.dd-row { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.dd-row > span { flex: 1; }
+.dd-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid rgba(255,90,90,.5); background: linear-gradient(100deg, rgba(255,70,70,.16), rgba(255,180,60,.08)); }

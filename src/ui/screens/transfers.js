@@ -1,4 +1,5 @@
 import { cardTier } from '../cardTier.js';
+import { deadlineBanner } from './deadline.js';
 import { IS_MOBILE } from '../../core/device.js';
 // Transfers & scouting: market search, watchlist, scout assignments, bids, contract talks,
 // loans with buy option, incoming offers, transfer list, contract extensions, history.
@@ -28,7 +29,7 @@ export function transfersScreen(app, el) {
     const club = app.club, win = windowInfo(w);
     const offers = w.transfer.offers;
     const wages = weeklyWages(w, club);
-    el.innerHTML = `<div class="page">
+    el.innerHTML = `<div class="page">${deadlineBanner(w)}
       <div class="page-head"><h2>Transfers & Scouting</h2>
         <div class="row-actions"><span class="chip">${win.open ? `🔓 ${win.name} – noch ${win.closesIn} Woche(n)` : `🔒 ${win.name} – öffnet in ${win.opensIn} Woche(n)`}</span>
         <span class="chip">💶 Transferbudget ${money(transferAvail(club))}</span><span class="chip">📄 Gehälter ${money(wages)} / ${money(club.wageBudget)}</span></div></div>

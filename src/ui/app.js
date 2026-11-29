@@ -41,6 +41,7 @@ import { tourneyScreen } from './screens/tourney.js';
 import { askRestart, showWhatsNew } from './whatsnew.js';
 import { museumScreen, fansScreen, politicsScreen, pitchScreen, youthScreen } from './screens/club70.js';
 import { konferenzScreen } from './screens/konferenz.js';
+import { deadlineScreen } from './screens/deadline.js';
 import { wmScreen, wmGroupsScreen, wmKoScreen, wmSquadScreen, confirmQuit } from './screens/wm.js';
 import { WM_NATIONS } from '../manager/wm.js';
 import { isHot, humanName } from '../manager/hotseat.js';
@@ -51,7 +52,7 @@ const NAV = [
   ['training', 'Training', '🏋️', 'Training'], ['transfers', 'Transfers & Scouting', '🔄', 'Transfer'], ['finance', 'Finanzen & Ausbau', '💶', 'Finanzen'], ['stadium', 'Stadion', '🏟️', 'Stadion'], ['campus', 'Trainingszentrum', '🏗️', 'Campus'], ['design', 'Trikot & Wappen', '🎨', 'Design'], ['boerse', 'Börse', '📈', 'Börse'],
   ['league', 'Liga', '🏆', 'Liga'], ['analysis', 'Analyse-Hub', '📊', 'Analyse'], ['cups', 'Pokale & Europa', '🏅', 'Pokale'], ['world', 'Fußballwelt', '🌍', 'Welt'], ['career', 'Karriere', '👔', 'Karriere'], ['media', 'Medien', '📰', 'Medien'], ['editor', 'Editor', '✍️', 'Editor'], ['achievements', 'Erfolge', '🏅', 'Erfolge'], ['profile', 'Manager-Profil', '🎖️', 'Profil'], '-', ['saves', 'Spielstände', '💾', 'Speichern'], ['settings', 'Einstellungen', '⚙️', 'Optionen'],
 ];
-const SCREENS = { home: dashboardScreen, squad: squadScreen, tactics: tacticsScreen, matchday: matchdayScreen, league: leagueScreen, saves: savesScreen, settings: settingsScreen, seasonEnd: seasonEndScreen, transfers: transfersScreen, finance: financeScreen, training: trainingScreen, stadium: stadiumScreen, cups: cupsScreen, staff: staffScreen, world: worldScreen, career: careerScreen, media: mediaScreen, founder: founderScreen, kabine: kabineScreen, achievements: achievementsScreen, analysis: analysisScreen, profile: profileScreen, calendar: calendarScreen, mgrCreate: managerCreateScreen, hotTurn: hotTurnScreen, wm: wmScreen, wmGroups: wmGroupsScreen, wmKo: wmKoScreen, wmSquad: wmSquadScreen, design: clubDesignScreen, editor: editorScreen, boerse: boerseScreen, prep: prepScreen, campus: campusScreen, tourney: tourneyScreen, museum: museumScreen, fans: fansScreen, politics: politicsScreen, pitch: pitchScreen, youth: youthScreen, konferenz: konferenzScreen };
+const SCREENS = { deadline: deadlineScreen, home: dashboardScreen, squad: squadScreen, tactics: tacticsScreen, matchday: matchdayScreen, league: leagueScreen, saves: savesScreen, settings: settingsScreen, seasonEnd: seasonEndScreen, transfers: transfersScreen, finance: financeScreen, training: trainingScreen, stadium: stadiumScreen, cups: cupsScreen, staff: staffScreen, world: worldScreen, career: careerScreen, media: mediaScreen, founder: founderScreen, kabine: kabineScreen, achievements: achievementsScreen, analysis: analysisScreen, profile: profileScreen, calendar: calendarScreen, mgrCreate: managerCreateScreen, hotTurn: hotTurnScreen, wm: wmScreen, wmGroups: wmGroupsScreen, wmKo: wmKoScreen, wmSquad: wmSquadScreen, design: clubDesignScreen, editor: editorScreen, boerse: boerseScreen, prep: prepScreen, campus: campusScreen, tourney: tourneyScreen, museum: museumScreen, fans: fansScreen, politics: politicsScreen, pitch: pitchScreen, youth: youthScreen, konferenz: konferenzScreen };
 
 export class App {
   constructor(root) {
@@ -158,14 +159,15 @@ export class App {
       r.querySelectorAll('.rail [data-nav]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.nav)));
       r.querySelector('#rail-pin')?.addEventListener('click', () => { this.settings.navPinned = !this.settings.navPinned; saveSettings(this.settings); this.render(); });
     };
+    const bindMain = (m) => m.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g && m.contains(g)) this.go(g.dataset.goto); }); // v9.0: generic links inside a screen
     if (!shell || !shell.classList.contains('shell') || shell.classList.contains('wm-shell') || !shell.querySelector('#content')) {
       r.innerHTML = `<div class="shell">${topHtml}${navStr}<main class="content" id="content"></main></div>`;
-      r._top = topHtml; r._nav = navStr; bindTop(); bindNav();
+      r._top = topHtml; r._nav = navStr; bindTop(); bindNav(); bindMain(r.querySelector('#content'));
     } else {
       if (r._top !== topHtml) { shell.querySelector('.topbar').outerHTML = topHtml; r._top = topHtml; bindTop(); }
       if (r._nav !== navStr) { const sc = shell.querySelector('.rail-scroll')?.scrollTop || 0; shell.querySelector('.rail').outerHTML = navStr; r._nav = navStr; bindNav(); const rs2 = shell.querySelector('.rail-scroll'); if (rs2) rs2.scrollTop = sc; }
       const main = document.createElement('main'); main.className = 'content'; main.id = 'content';
-      shell.querySelector('#content').replaceWith(main);
+      shell.querySelector('#content').replaceWith(main); bindMain(main);
     }
     { const act = parentNav(this.screen); r.querySelectorAll('.rail .nv[data-nav]').forEach((b) => b.classList.toggle('active', b.dataset.nav === act)); }
     this.world.eventRate = this.settings.events || 'normal';

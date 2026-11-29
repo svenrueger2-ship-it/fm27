@@ -42,10 +42,14 @@ export const POS_WEIGHTS = {
   TW: { reflexe: 3, fangen: 2.5, tw_stellung: 3, herauslaufen: 1.5, abschlag: 1, sprungkraft: 0.5 },
 };
 
+// v9.0 performance: keys/weights as arrays (same order → bit-identical result), the hottest function of the simulation
+const POS_W = {};
+for (const pos in POS_WEIGHTS) { const w = POS_WEIGHTS[pos], keys = Object.keys(w); let tw = 0; for (const k of keys) tw += w[k]; POS_W[pos] = { keys, ws: keys.map((k) => w[k]), tw }; }
 export function computeOverall(attrs, pos) {
-  const w = POS_WEIGHTS[pos];
-  let sum = 0, tw = 0;
-  for (const k in w) { sum += (attrs[k] ?? 50) * w[k]; tw += w[k]; }
+  const W = POS_W[pos];
+  if (!W) { const w = POS_WEIGHTS[pos]; let sum = 0, tw = 0; for (const k in w) { sum += (attrs[k] ?? 50) * w[k]; tw += w[k]; } return Math.round(sum / tw); }
+  const { keys, ws } = W; let sum = 0, tw = 0;
+  for (let i = 0; i < keys.length; i++) { sum += (attrs[keys[i]] ?? 50) * ws[i]; tw += ws[i]; }
   return Math.round(sum / tw);
 }
 

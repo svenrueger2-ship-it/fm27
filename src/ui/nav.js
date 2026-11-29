@@ -44,7 +44,7 @@ export const SUBNAV = {
   profile: [['profile', '🎖️ Profil'], ['career', '👔 Karriere'], ['achievements', '🏅 Erfolge'], ['media', '📰 Medien'], ['editor', '✍️ Editor']],
 };
 const PARENT = Object.fromEntries(Object.entries(SUBNAV).flatMap(([p, items]) => items.map(([id]) => [id, p])));
-export const parentNav = (screen) => PARENT[screen] || screen;
+export const parentNav = (screen) => PARENT[screen] || (screen === 'deadline' ? 'transfers' : screen);
 export function subnavHtml(screen, world) {
   const g = SUBNAV[PARENT[screen]];
   if (!g) return '';

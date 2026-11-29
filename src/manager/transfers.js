@@ -6,6 +6,8 @@ import { diff } from './difficulty.js';
 import { isHumanClub, forEachHuman, isHot } from './hotseat.js';
 import { money, eur } from '../core/fmt.js';
 import { rollRumours, confirmRumour, isDeadlineDay } from './events.js';
+import { deadlineKey } from './deadlineKey.js';
+import { finishDeadline } from './deadline.js';
 import { clamp } from '../core/rng.js';
 import { POS_WEIGHTS, POS_COMPAT } from '../data/attributes.js';
 import { FORMATIONS, autoLineup } from '../match/tactics.js';
@@ -407,6 +409,7 @@ export function weeklyTransfers(world, rng) {
       if (exp.length) news(world, `${isHot(world) ? `${uc.short}: ` : ''}Vertragsende im Sommer: ${exp.map((p) => p.lastName).join(', ')}. Verlängere rechtzeitig unter „Transfers → Verträge“.`);
     }
   });
+  if (isDeadlineDay(win) && world.deadline?.key === deadlineKey(world) && !world.deadline.done) finishDeadline(world); // v9.0: a started live Deadline Day is closed
   aiMarket(world, rng);
   if (isDeadlineDay(win)) news(world, `⏰ DEADLINE DAY! Heute schließt das ${win.name}. Letzte Chance für Transfers – die Gerüchteküche brodelt.`);
 }
