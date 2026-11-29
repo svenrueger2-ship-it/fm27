@@ -2,6 +2,7 @@
 // device to the next manager first; the week is simulated once everybody has played.
 import { finishWeek, newRng } from '../manager/season.js';
 import { isHot, endTurn } from '../manager/hotseat.js';
+import { recapSnapshot, showWeekRecap } from './weekRecap.js';
 
 export async function endWeek(app, after = 'calendar') {
   const w = app.world;
@@ -13,8 +14,10 @@ export async function endWeek(app, after = 'calendar') {
     app.go('hotTurn', { reason: 'week' });
     return 'week';
   }
+  let snap = null; try { snap = recapSnapshot(w); } catch { /* recap is optional */ }
   finishWeek(w, newRng(w));
   await app.autosave();
   if (after) app.go(after);
+  if (snap) setTimeout(() => { try { showWeekRecap(app, snap); } catch (e) { console.warn('recap', e); } }, 450); // v12.0
   return 'week';
 }

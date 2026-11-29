@@ -8,6 +8,8 @@ import { projectPlayer, projectionSvg } from '../../manager/projection.js';
 import { computeTable, userLeague, userFixture, isUserSeasonOver } from '../../manager/season.js';
 import { teamStrength, ensureLineup } from '../../match/tactics.js';
 import { OUTFIELD_ATTRS, GK_ATTRS, POSITIONS, POS_ORDER } from '../../data/attributes.js';
+import { comparePicker } from '../compare.js';
+import { statsCenter } from '../leagueStats.js';
 import { estimate, knowledge, windowInfo } from '../../manager/transfers.js';
 import { openArticle } from './media.js';
 import { fmtBorn } from '../../data/births.js';
@@ -298,9 +300,10 @@ export function playerModal(app, p, { onChange } = {}) {
           return `<div class="pp-card proj-card"><div class="row-between"><h4>📈 Entwicklungsprognose</h4><small class="muted">Höhepunkt ca. ${pr.peak.ovr} mit ${pr.peak.age}</small></div>${projectionSvg(pr)}<small class="muted">In ${last.age - p.age} Jahren: ${Math.round(last.lo)}–${Math.round(last.hi)} · Band = Spanne je nach Training, Spielzeit & Glück</small></div>`; })()}
       </div>
     </div>
-    <div class="pp-actions">${acts.html}</div>
+    <div class="pp-actions"><button class="btn" id="pp-cmp">⚖️ Vergleichen</button>${acts.html}</div>
     ${careerHtml(w, p)}</div>`, { wide: true });
   acts.bind(m.el, m.close);
+  m.el.querySelector('#pp-cmp')?.addEventListener('click', () => { m.close(); comparePicker(app, p); }); // v12.0
   m.el.querySelector('#pp-club')?.addEventListener('click', () => { m.close(); clubModal(app, club, { onPlayer: (q) => playerModal(app, q, { onChange }) }); });
 }
 
@@ -354,9 +357,9 @@ export function leagueScreen(app, el) {
     const scorers = L.clubIds.flatMap((cid) => w.clubs[cid].squad.map((id) => w.players[id])).filter((p) => p.stats.goals > 0).sort((a, b) => b.stats.goals - a.stats.goals || b.stats.assists - a.stats.assists).slice(0, 15);
     el.innerHTML = `<div class="page">
       <div class="tabs">${w.leagues.map((l) => `<button data-l="${l.id}" class="${l.id === lid ? 'active' : ''}">${esc(l.name)}</button>`).join('')}</div>
-      <div class="tabs small">${[['hub', '🏟️ Liga-Zentrale'], ['table', 'Tabelle'], ['fixtures', 'Spielplan'], ['scorers', 'Torjäger']].map(([v, l]) => `<button data-v="${v}" class="${v === view ? 'active' : ''}">${l}</button>`).join('')}</div>
-      ${view === 'hub' ? leagueHub(w, L, t, scorers) : ''}
-      <div class="card table-wrap" ${view === 'hub' ? 'hidden' : ''}>${view === 'table' ? `<table class="tbl league"><thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th><th>Form</th></tr></thead><tbody>
+      <div class="tabs small">${[['hub', '🏟️ Liga-Zentrale'], ['table', 'Tabelle'], ['fixtures', 'Spielplan'], ['scorers', 'Torjäger'], ['stats', '📊 Statistik-Zentrale']].map(([v, l]) => `<button data-v="${v}" class="${v === view ? 'active' : ''}">${l}</button>`).join('')}</div>
+      ${view === 'hub' ? leagueHub(w, L, t, scorers) : ''}${view === 'stats' ? statsCenter(w, L, app.statsMode || 'home') : ''}
+      <div class="card table-wrap" ${view === 'hub' || view === 'stats' ? 'hidden' : ''}>${view === 'table' ? `<table class="tbl league"><thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff</th><th>Pkt</th><th>Form</th></tr></thead><tbody>
         ${t.map((r, i) => { const c = w.clubs[r.id]; const R = PROMO_RULES[L.id] || {};
           const up = L.tier === 1 ? 4 : (R.up ?? L.promo), down = L.lower ? (R.down ?? L.releg) : 0;
           const zone = i < up ? 'z-up' : (R.playoff === 'playoffs' && i < 6) || (R.playoff === 'relegation' && L.upper && i === up) ? 'z-po' : down && i >= n - down ? 'z-down' : (R.playoff === 'relegation' && L.lower && i === n - down - 1) ? 'z-po' : '';
@@ -368,6 +371,8 @@ export function leagueScreen(app, el) {
       </div></div>`;
     el.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { lid = b.dataset.l; app.leagueTab = lid; app.mdView = null; draw(); }));
     el.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v; app.leagueView = view; draw(); }));
+    el.querySelectorAll('[data-sm]').forEach((b) => b.addEventListener('click', () => { app.statsMode = b.dataset.sm; draw(); }));
+    el.querySelectorAll('.statc [data-p]').forEach((b) => b.addEventListener('click', () => playerModal(app, w.players[b.dataset.p])));
     el.querySelectorAll('.lhub [data-p]').forEach((b) => b.addEventListener('click', () => playerModal(app, w.players[b.dataset.p])));
     el.querySelectorAll('.lhub [data-club]').forEach((b) => b.addEventListener('click', () => clubModal(app, w.clubs[b.dataset.club], { onPlayer: (p) => playerModal(app, p) })));
     el.querySelector('#prev')?.addEventListener('click', () => { app.mdView = Math.max(0, md - 1); draw(); });

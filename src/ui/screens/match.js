@@ -608,6 +608,7 @@ function liveMatch(app, el, params) {
     el.innerHTML = `<div class="page narrow report">
       <div class="card big-result"><div class="ov-score">${crest(H, 56)}<b>${r.hg} : ${r.ag}</b>${crest(A, 56)}</div>
         <div class="goals-list">${goals.map((g) => `<p class="${g.team === 0 ? 'l' : 'r'}">${g.minuteText} ⚽ ${esc(g.text.replace(/^TOR für [^!]+! /, ''))}</p>`).join('') || '<p class="muted">Keine Tore.</p>'}</div></div>
+      ${(() => { const all = engine.teams.flatMap((T) => T.players.filter((p) => p.minuteIn != null).map((p) => ({ p, T }))).sort((a, b) => b.p.rating - a.p.rating); const best = all[0]; if (!best) return ''; const pl = best.p; return `<div class="card motm" style="--c1:${best.T.club.colors.primary}"><div class="motm-p">${portrait(pl.data, best.T.club, 120)}</div><div class="motm-t"><small>⭐ Spieler des Spiels</small><h3>${esc(pl.data.firstName)} ${esc(pl.data.lastName)}</h3><p>${crest(best.T.club, 20)} ${esc(best.T.club.name)} · ${pl.role}</p><div class="motm-s"><span><b>${Math.min(10, pl.rating).toFixed(1)}</b>Note</span><span><b>${pl.stats.goals || 0}</b>Tore</span><span><b>${engine.events.filter((e) => e.type === 'goal' && e.assist === pl.id).length}</b>Vorlagen</span>${pl.isGK ? `<span><b>${pl.stats.saves || 0}</b>Paraden</span>` : `<span><b>${pl.stats.tackles || 0}</b>Tacklings</span>`}</div></div></div>`; })()}
       <div class="card">${statsHtml()}</div>
       ${matchAnalysisHtml(engine, userTeam)}
       <div class="grid-2"><div class="card"><h3>${esc(H.short)} – Noten</h3>${ratings(T0)}</div><div class="card"><h3>${esc(A.short)} – Noten</h3>${ratings(T1)}</div></div>
@@ -639,8 +640,9 @@ function liveMatch(app, el, params) {
     const stage = $('#stage');
     stage.innerHTML = `<div class="tl">
       <div class="tl-left"><div class="tl-pitchwrap"><canvas id="tl-pitch" width="1050" height="680"></canvas><div class="tl-flash" id="tl-flash"></div></div>
-        <div class="tl-stats" id="tl-stats"></div></div>
-      <div class="tl-right"><div class="tl-head"><b>📻 Live-Ticker</b><span class="tl-min" id="tl-min">0'</span></div><div class="tl-feed" id="tl-feed"></div></div>
+        <div class="tl-stats" id="tl-stats"></div>
+        <div class="tl-mom"><div class="tl-sub">📈 Momentum</div><canvas id="tl-momc" width="1100" height="130"></canvas></div></div>
+      <div class="tl-right"><div class="tl-grades"><div class="tl-sub">⭐ Live-Noten · die Besten auf dem Platz</div><div id="tl-gr"></div></div><div class="tl-head"><b>📻 Live-Ticker</b><span class="tl-min" id="tl-min">0'</span></div><div class="tl-feed" id="tl-feed"></div></div>
       <div class="tl-ctrl"><button class="btn icon" id="tl-pause">⏸</button>${[1, 2, 4, 8].map((x) => `<button class="btn sm tl-sp ${x === 1 ? 'on' : ''}" data-tsp="${x}">${x}x</button>`).join('')}<button class="btn sm" id="tl-instant">⏭ Ende</button>${userTeam >= 0 ? `<span class="tl-sep"></span>${[['druck', '🔥 Druck machen'], ['konter', '⚡ Konter'], ['ruhe', '🧊 Ruhe'], ['dicht', '🧱 Hinten dicht']].map(([k, l]) => `<button class="btn sm tl-sh" data-tsh="${k}">${l}</button>`).join('')}` : ''}</div></div>`;
     const cv = $('#tl-pitch'), g = cv.getContext('2d');
     const feed = $('#tl-feed');
@@ -708,6 +710,32 @@ function liveMatch(app, el, params) {
       const pt = engine.possession[0] + engine.possession[1] || 1, pos0 = Math.round((engine.possession[0] / pt) * 100), row = (l, x, y, fmt = (v) => v) => { const t = (x + y) || 1; return `<div class="tl-st"><b>${fmt(x)}</b><span>${l}<i><u style="width:${(x / t) * 100}%;background:${KIT[0][0]}"></u><u style="width:${(y / t) * 100}%;background:${KIT[1][0]}"></u></i></span><b>${fmt(y)}</b></div>`; };
       $('#tl-stats').innerHTML = row('Ballbesitz', pos0, 100 - pos0, (v) => v + ' %') + row('Schüsse', a.shots || 0, b2.shots || 0) + row('Aufs Tor', a.onTarget || 0, b2.onTarget || 0) + row('Zweikämpfe gew.', a.duelsWon || 0, b2.duelsWon || 0) + row('Ecken', a.corners || 0, b2.corners || 0);
     };
+    // v12.0 momentum: per match minute the average territory of the ball (+ shots), drawn as a bar curve
+    const mom = new Array(96).fill(null), momAcc = {};
+    const momSample = () => {
+      const m = Math.min(95, engine.minute()), b = engine.ball.pos;
+      const o = engine.ball.owner, ot = o ? o.team : null;
+      let v = (b.x * engine.dirOf(0)) / 52.5; if (ot === 0) v += 0.25; else if (ot === 1) v -= 0.25;
+      const a = (momAcc[m] ||= [0, 0]); a[0] += v; a[1]++; mom[m] = a[0] / a[1];
+    };
+    engine.on((e) => { if (e.type === 'shot' || e.type === 'save' || e.type === 'miss' || e.type === 'goal') { const m = Math.min(95, engine.minute()), a = (momAcc[m] ||= [0, 0]); a[0] += (e.team === 0 ? 1 : -1) * (e.type === 'goal' ? 30 : 6); a[1] += 1; mom[m] = a[0] / a[1]; } });
+    const mc = $('#tl-momc'), mg = mc.getContext('2d');
+    const momDraw = () => {
+      const W2 = mc.width, H2 = mc.height, mid = H2 / 2, bw = W2 / 96;
+      mg.clearRect(0, 0, W2, H2);
+      mg.fillStyle = 'rgba(255,255,255,.08)'; mg.fillRect(0, mid, W2, 1); mg.fillRect(45 * bw, 0, 1, H2);
+      const sm = mom.map((v, i) => { if (v == null) return null; let s2 = 0, n2 = 0; for (let k = i - 2; k <= i; k++) if (mom[k] != null) { s2 += mom[k]; n2++; } return s2 / n2; });
+      sm.forEach((v, i) => { if (v == null) return; const h = Math.max(-1, Math.min(1, v * 1.6)) * (mid - 6); mg.fillStyle = h > 0 ? KIT[0][0] : KIT[1][0]; mg.globalAlpha = 0.85; mg.fillRect(i * bw + 1, h > 0 ? mid - h : mid, bw - 2, Math.abs(h)); });
+      mg.globalAlpha = 1;
+      for (const e of engine.events) if (e.type === 'goal') { const m = parseInt(e.minuteText) || 0; mg.font = '20px system-ui'; mg.textAlign = 'center'; mg.fillText('⚽', Math.min(95, m) * bw + bw / 2, e.team === 0 ? 20 : H2 - 6); }
+      mg.fillStyle = 'rgba(255,255,255,.45)'; mg.font = '13px system-ui'; mg.textAlign = 'left'; mg.fillText(T0.club.short, 6, 16); mg.fillText(T1.club.short, 6, H2 - 6);
+    };
+    const grades = () => {
+      const all = engine.teams.flatMap((T, ti) => T.players.filter((p) => p.minuteIn != null && !p.offPitch).map((p) => ({ p, ti })));
+      all.sort((a, b2) => b2.p.rating - a.p.rating);
+      const row = ({ p, ti }) => `<div class="tl-g" style="--tc:${KIT[ti][0]}"><span class="tl-gp">${portrait(p.data, engine.teams[ti].club, 30)}</span><span class="tl-gn">${esc(p.data.lastName)}<small>${p.role}${p.stats.goals ? ' · ' + '⚽'.repeat(p.stats.goals) : ''}</small></span><b class="${ratingClass(p.rating * 10)}">${Math.max(3, Math.min(10, p.rating)).toFixed(1)}</b></div>`;
+      $('#tl-gr').innerHTML = all.slice(0, 4).map(row).join('');
+    };
     let last = performance.now(), acc = 0, statT = 0;
     const loop = (now) => {
       textRaf = requestAnimationFrame(loop);
@@ -715,7 +743,7 @@ function liveMatch(app, el, params) {
       if (!textPaused && !finished && engine.phase !== 'halftime' && engine.phase !== 'fulltime' && !$('#overlay')?.classList.contains('show')) {
         acc += dt * 30 * textSpeed;
         const n = Math.floor(acc / SIM_DT); acc -= n * SIM_DT;
-        for (let i = 0; i < n && engine.phase !== 'halftime' && engine.phase !== 'fulltime'; i++) engine.step(SIM_DT);
+        for (let i = 0; i < n && engine.phase !== 'halftime' && engine.phase !== 'fulltime'; i++) { engine.step(SIM_DT); if (i % 6 === 0) momSample(); }
         const line = commentator.tick(dt * 30 * textSpeed);
         const m = engine.minute();
         if (line && m !== lastMin) { lastMin = m; add(engine.minuteText(), '🎙️', line, 'tl-com'); }
@@ -723,7 +751,7 @@ function liveMatch(app, el, params) {
       $('#tl-min').textContent = engine.clockText();
       $('#sc').textContent = `${T0.score} : ${T1.score}`; $('#clk').textContent = engine.clockText();
       draw();
-      if ((statT += dt) > 0.5) { statT = 0; stats(); }
+      if ((statT += dt) > 0.5) { statT = 0; stats(); momDraw(); grades(); }
     };
     textRaf = requestAnimationFrame(loop);
     $('#tl-pause').onclick = () => { textPaused = !textPaused; $('#tl-pause').textContent = textPaused ? '▶' : '⏸'; };

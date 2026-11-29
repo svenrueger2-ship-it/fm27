@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.0', date: '29.11.2026', title: 'Das große Analyse-Update',
+    neu: ['Wochenrückblick nach jeder Woche: Ergebnis, Tabellenbewegung, Mini-Tabelle, alle Spiele des Spieltags, Verletzungen, Kontostand, Schlagzeile und nächster Gegner', 'Spielervergleich: im Spielerprofil auf „Vergleichen“ – überlagertes Radar, alle Attribute im Duell, Vertrag und Saisonzahlen, Suche nach jedem Spieler', 'Statistik-Zentrale in der Liga: Scorerpunkte, Vorlagen, beste Ø Note, Gelbe Karten plus Heim-, Auswärts- und Formtabelle und Liga-Kennzahlen', 'Text-Live: Momentum-Kurve über das ganze Spiel mit Tor-Markierungen', 'Text-Live: Live-Noten der vier besten Spieler auf dem Platz', 'Spieler des Spiels mit Foto, Note, Toren, Vorlagen und Tacklings im Spielbericht'],
+    verbessert: ['Text-Live aufgeräumt: kompaktere Statistikleiste, Noten über dem Ticker, nichts verdeckt die Steuerung mehr', 'Wochenrückblick lässt sich in den Einstellungen abschalten'],
+    behoben: ['Spielerfotos in Listen wurden in manchen Karten gestreckt dargestellt'],
+    geplant: ['Mehr Reallife-Updates zu Clubs und Spielern'] },
   { version: '11.0.0', date: '29.11.2026', title: 'Das Matchday-&-Vereins-Update',
     neu: ['Text-Live: Anweisungen direkt von der Seitenlinie – Druck machen, Konter, Ruhe, Hinten dicht', 'Text-Live: Torschuss-Karte auf dem Spielfeld – Tore, gehaltene und verfehlte Schüsse in Teamfarbe', 'Trophäenschrank im Vereinsprofil: echte Meistertitel plus alle Titel, Pokale und Aufstiege deiner Karriere', 'Echte Verletzungen zum Saisonstart (Stand Ende November 2026) – Musiala, Díaz, Olise, Gnabry, Ekitike u. v. m.', 'Spielerprofil zeigt jetzt die Diagnose der Verletzung', 'Echte deutsche Meistertitel für alle deutschen Klubs (Bayern 35, Nürnberg 9, Dortmund 8 …)', 'Reallife-Story zum Bayern-Lazarett in den News'],
     verbessert: ['Moderner UI-Schliff: weiche Seitenübergänge, gestaffelt einblendende Karten, Hover-Effekte, Tabellen-Highlight', 'Neue Primär-Buttons mit Verlauf und Glow', 'Schönere Scrollbalken und klarer Tastatur-Fokus', 'Fenster blenden sanft ein'],
