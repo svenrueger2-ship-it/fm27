@@ -15,12 +15,13 @@ const ICON = {
 const vol = () => app.settings.musicVol ?? 0.35;
 const save = () => saveSettings(app.settings);
 
+let lastHtml = '';
 function render() {
   if (!el) return;
   const st = musicState(), S = app.settings;
   el.classList.toggle('mini', !!S.radioMini);
   el.classList.toggle('on', st.playing);
-  el.innerHTML = S.radioMini
+  const html = S.radioMini
     ? `<button class="rd-b" data-r="open" title="Radio öffnen" aria-label="Radio öffnen">${st.playing ? '<span class="rd-eq"><i></i><i></i><i></i></span>' : '📻'}</button>`
     : `<span class="rd-grip" title="Ziehen zum Verschieben · Doppelklick: zurück nach unten links" aria-hidden="true">${ICON.grip}</span><span class="rd-ico" aria-hidden="true">${st.playing ? '<span class="rd-eq"><i></i><i></i><i></i></span>' : '📻'}</span>
       <div class="rd-t"><small>FM27 RADIO</small><b>${st.track}</b></div>
@@ -29,7 +30,8 @@ function render() {
       <button class="rd-b" data-r="next" aria-label="Nächster Titel" title="Nächster Titel">${ICON.next}</button>
       <input class="rd-v" type="range" min="0" max="1" step="0.05" value="${vol()}" aria-label="Lautstärke Musik" title="Lautstärke">
       <button class="rd-b sm" data-r="min" aria-label="Radio verkleinern" title="Verkleinern">${ICON.min}</button>`;
-  el.querySelectorAll('[data-r]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(b.dataset.r); }));
+  if (html === lastHtml) return; // v9.0.6: don't rebuild the buttons when nothing changed
+  lastHtml = html; el.innerHTML = html;
   const v = el.querySelector('.rd-v');
   if (v) v.oninput = () => { S.musicVol = +v.value; setMusicVolume(+v.value); if (+v.value > 0 && !musicState().playing) { S.musicOn = true; startMusic(+v.value, S.musicTrack ?? 0); } save(); };
 }
@@ -53,16 +55,29 @@ function place() {
   el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.right = 'auto'; el.style.bottom = 'auto';
 }
 function enableDrag() {
-  let drag = null, lastDrag = 0;
-  el.addEventListener('click', (c) => { if (Date.now() - lastDrag < 300) { c.stopPropagation(); c.preventDefault(); } }, true);
+  let drag = null, lastDrag = 0, downR = null;
+  el.addEventListener('click', (c) => { if (Date.now() - lastDrag < 300) { c.stopPropagation(); c.preventDefault(); downR = null; } }, true);
+  // v9.0.6: buttons react on pointerup (pressed and released on the same button, no drag). A plain click was lost
+  // when the radio re-rendered between press and release (e.g. the music starting on the very first click),
+  // and pointer capture used to steal the click from the minimized radio. Keyboard clicks (detail 0) still work.
+  el.addEventListener('pointerdown', (e) => { downR = e.button === 0 ? e.target.closest('[data-r]')?.dataset.r || null : null; }, true);
+  el.addEventListener('pointerup', (e) => {
+    const r = downR; downR = null;
+    if (!r || drag?.moved || Date.now() - lastDrag < 300) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    if (hit && el.contains(hit)) act(r);
+  }, true);
+  el.addEventListener('click', (c) => { const b = c.target.closest?.('[data-r]'); if (b && c.detail === 0) act(b.dataset.r); });
   el.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, input')) { if (!e.target.closest('[data-r=open]') || !app.settings.radioMini) return; }
-    const r = el.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false };
-    el.setPointerCapture(e.pointerId);
+    const r = el.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false, id: e.pointerId };
+    // v9.0.6: capture the pointer only once a real drag starts – capturing on pointerdown sent the click
+    // to the radio box instead of the button, so the minimized radio could not be opened again
   });
   el.addEventListener('pointermove', (e) => {
     if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
+    if (!drag.moved) { try { el.setPointerCapture(drag.id); } catch { /* pointer already gone */ } }
     drag.moved = true; el.classList.add('dragging', 'moved');
     const x = Math.min(Math.max(6, e.clientX - drag.dx), innerWidth - el.offsetWidth - 6), y = Math.min(Math.max(6, e.clientY - drag.dy), innerHeight - el.offsetHeight - 6);
     el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.right = 'auto'; el.style.bottom = 'auto';
@@ -79,7 +94,7 @@ function enableDrag() {
 export function mountRadio(a) {
   app = a;
   if (el || app.settings.radio === false) return;
-  el = document.createElement('div'); el.className = 'radio'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Radio');
+  lastHtml = ''; el = document.createElement('div'); el.className = 'radio'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Radio');
   document.body.appendChild(el);
   onMusic(render); render(); enableDrag(); requestAnimationFrame(place);
   // autoplay rules: start on the first click / key press

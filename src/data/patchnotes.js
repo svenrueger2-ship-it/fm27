@@ -2,6 +2,16 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.0.6', date: '29.11.2026', title: 'Radio lässt sich wieder öffnen',
+    neu: [],
+    verbessert: [],
+    behoben: [
+      '📻 Das verkleinerte Radio ließ sich nicht mehr öffnen – ein Klick auf das Radio-Symbol öffnet es jetzt wieder (auch nach dem Verschieben)',
+      'Der allererste Klick auf einen Radio-Knopf ging manchmal verloren, weil gleichzeitig die Musik startete',
+    ],
+    geplant: [],
+  },
+  {
     version: '9.0.5', date: '29.11.2026', title: '167 echte Spielerfotos',
     neu: [
       '📸 167 neue echte Spielerfotos aus deinen sportschau-Screenshots: Nationalmannschaft, FC Bayern, Borussia Dortmund, TSG Hoffenheim, RB Leipzig und VfB Stuttgart. Insgesamt sind jetzt 199 Spieler mit echtem Foto im Spiel – überall, wo ein Spielerbild erscheint (Kader, Profil, Transfers, Swipe)',
