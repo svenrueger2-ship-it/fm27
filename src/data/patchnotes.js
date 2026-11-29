@@ -2,6 +2,23 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.0.1', date: '29.11.2026', title: 'Neuer Look, Swipe-Filter & kein Karriere-Aus mehr',
+    neu: [
+      '🎛️ Filter im Transfer-Swipe: Position (oder automatisch nach Kaderbedarf), Alter von–bis, Mindeststärke, maximale Ablöse (eigenes Budget bis unbegrenzt), Liga bzw. vereinslose / ablösefreie Spieler und Reihenfolge (Stärke, Potenzial, Preis, Jüngste, Moneyball). Die Einstellungen bleiben im Spielstand gespeichert',
+      '🔄 Nach einer Entlassung: Knopf „Andere Vereine anfragen“ holt neue Angebote ein',
+    ],
+    verbessert: [
+      '✨ Design-Refresh im ganzen Spiel: ruhigere Karten ohne Neon-Rahmen, modernere Knöpfe ohne Schrägschnitt, Reiter als helle Pillen, neue Eingabefelder und Auswahllisten mit Fokus-Ring, feinere Tabellen, schärfere Kopfleiste, ruhigere Navigationsleiste, schönere Fenster und Update-Hinweise',
+      'Überschriften ohne Unterstrich-Balken, Zahlen überall gleich breit (Tabellen springen nicht mehr)',
+      'Wer „Bewegung reduzieren“ im System eingestellt hat, bekommt keine Einblend-Animationen mehr',
+      'Der Ruf sinkt nach Entlassungen langsamer, je weiter unten er schon ist – und fällt nie unter 15',
+    ],
+    behoben: [
+      'Nach vielen Entlassungen wollte irgendwann kein einziger Verein dich mehr – die Karriere steckte ohne Angebot fest. Jetzt gibt es immer mindestens vier Angebote (notfalls aus unteren Ligen oder dem Ausland), auch in bereits festgefahrenen Spielständen',
+    ],
+    geplant: ['Echte Geburtsdaten für die übrigen ausländischen Vereine'],
+  },
+  {
     version: '9.0.0', date: '29.11.2026', title: 'Big Patch: Match-Analyse, Live-Coaching, Präsident, Akademie & Deadline Day',
     neu: [
       '⏰ Deadline Day live: Am letzten Tag des Transferfensters tickt die Uhr von 9 bis 24 Uhr – Liveticker mit Deals, Gerüchten, Last-Minute-Angeboten für deine Spieler und Berateranrufen, die du annehmen oder ablehnen kannst. Am Ende gibt es eine Zusammenfassung in der Zeitung',

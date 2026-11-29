@@ -1,6 +1,6 @@
 // Career screen: reputation, history, titles, job offers, sacking and the national team job.
 import { crest, esc, flag, nationName, money, confirmDialog, toast, pname, ratingClass } from '../dom.js';
-import { ensureCareer, repLabel, takeJob, acceptNat, resignNat, natSquad, legendStatus, chronicle } from '../../manager/career.js';
+import { ensureCareer, comebackOffers, repLabel, takeJob, acceptNat, resignNat, natSquad, legendStatus, chronicle } from '../../manager/career.js';
 import { ensureMood } from '../../manager/events.js';
 import { newRng } from '../../manager/season.js';
 import { nationSquad, nextTournament, nationStrength } from '../../manager/nationals.js';
@@ -10,10 +10,11 @@ export function careerScreen(app, el) {
   const draw = () => {
     const C = ensureCareer(w), M = ensureMood(w), club = w.clubs[w.userClubId];
     const sacked = C.pendingSack;
+    if (sacked && !C.offers.length) { comebackOffers(w, newRng(w)); app.autosave?.(); } // v9.0.1: never stuck without offers
     const offerCard = (o) => { const c = w.clubs[o.clubId], L = w.leagues.find((l) => l.id === c.leagueId); return `<div class="job-card">${crest(c, 44)}<div><b>${esc(c.name)}</b><small class="muted">${esc(L.name)} · Ansehen ${c.rep} · Budget ${money(c.budget)}</small><small>Ziel: <b>${esc(o.goal)}</b> · Gehalt ${money(o.wage)}/Saison</small></div><button class="btn primary sm" data-job="${o.clubId}">Annehmen</button></div>`; };
     const nat = C.nat, nt = nextTournament(w);
     el.innerHTML = `<div class="page"><div class="page-head"><h2>👔 Karriere</h2></div>
-      ${sacked ? `<div class="card sack"><h3>🚪 Du wurdest entlassen</h3><p>${esc(w.clubs[sacked.clubId].name)} hat sich von dir getrennt. Diese Vereine wollen dir eine neue Chance geben – wähle deinen neuen Klub:</p><div class="jobs">${C.offers.map(offerCard).join('')}</div></div>` : ''}
+      ${sacked ? `<div class="card sack"><h3>🚪 Du wurdest entlassen</h3><p>${esc(w.clubs[sacked.clubId].name)} hat sich von dir getrennt. Diese Vereine wollen dir eine neue Chance geben – wähle deinen neuen Klub:</p><div class="jobs">${C.offers.map(offerCard).join('')}</div><div class="row-actions"><button class="btn sm ghost" id="moreoffers">🔄 Andere Vereine anfragen</button></div></div>` : ''}
       <div class="grid2">
         <div class="card"><h3>Dein Ruf</h3><div class="rep-bar"><i style="width:${C.rep}%"></i></div><p><b>${C.rep}/100</b> · ${repLabel(C.rep)}${C.sacked ? ` · ${C.sacked}× entlassen` : ''}</p>
           <div class="kv"><span>Aktueller Verein</span><b>${crest(club, 18)} ${esc(club.name)}</b></div>
@@ -41,6 +42,7 @@ export function careerScreen(app, el) {
       if (!sacked && !(await confirmDialog(`Wirklich zu ${c.name} wechseln? ${club.name} verlässt du sofort.`, 'Ja, wechseln'))) return;
       takeJob(w, +b.dataset.job, newRng(w)); app.autosave?.(); toast(`Willkommen bei ${c.name}!`); app.go('home');
     }));
+    el.querySelector('#moreoffers')?.addEventListener('click', () => { C.offers = []; comebackOffers(w, newRng(w)); toast('Neue Angebote eingeholt'); draw(); });
     el.querySelector('#natyes')?.addEventListener('click', () => { acceptNat(w); draw(); });
     el.querySelector('#natno')?.addEventListener('click', () => { C.natOffer = null; draw(); });
     el.querySelector('#natquit')?.addEventListener('click', async () => { if (await confirmDialog('Als Nationaltrainer zurücktreten?')) { resignNat(w); draw(); } });

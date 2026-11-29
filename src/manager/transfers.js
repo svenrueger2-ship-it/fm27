@@ -485,6 +485,7 @@ export function searchMarket(world, f = {}) {
     if (!genderOk(world.clubs[uc], p)) continue;
     if (f.pos && f.pos !== 'ALLE' && p.pos !== f.pos) continue;
     if (f.maxAge && p.age > f.maxAge) continue;
+    if (f.minAge && p.age < f.minAge) continue;
     if (f.league && f.league !== 'ALLE') { if (f.league === 'FREI') { if (p.clubId) continue; } else if (f.league === 'AUSL') { if (p.clubId && (p.contract > 1 || p.preContract || p.loan || p.clubId === world.userClubId)) continue; } else if (!p.clubId || world.clubs[p.clubId].leagueId !== f.league) continue; }
     if (f.listed && !world.transfer.listed.includes(p.id)) continue;
     const est = estimate(world, p);

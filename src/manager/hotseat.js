@@ -4,7 +4,7 @@
 // A round = one week: every human prepares and plays his match, then the week is simulated.
 
 export const HOT_KEYS = ['userClubId', 'coach', 'academy', 'deadline', 'career', 'manager', 'scouting', 'youth', 'youthLeague', 'u19', 'fans', 'politics', 'staff', 'mood', 'pendingEvent',
-  'challenge', 'inbox', 'inboxId', 'mgr', 'mode', 'talk', 'swipeSkip', 'pressWeek', 'pressPromise', 'achievements', 'achToast', 'achFlags',
+  'challenge', 'inbox', 'inboxId', 'mgr', 'mode', 'talk', 'swipeSkip', 'swipeFilter', 'pressWeek', 'pressPromise', 'achievements', 'achToast', 'achFlags',
   'userStats', 'scoutNet', 'trainingReport', 'hub', 'lastEventId', 'lastEventAt', 'ceremonies', 'rumours', 'media'];
 const TRANSFER_KEYS = ['offers', 'listed', 'pending'];
 

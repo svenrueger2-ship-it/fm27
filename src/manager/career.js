@@ -60,13 +60,24 @@ export function makeOffers(world, rng, n, why) {
 
 export function sackUser(world, rng, why = null) {
   const C = ensureCareer(world), club = world.clubs[world.userClubId];
-  C.sacked++; C.rep = clamp(C.rep - 8, 10, 100); C.ultimatum = false;
+  C.sacked++; C.rep = clamp(C.rep - (C.rep > 40 ? 8 : C.rep > 25 ? 5 : 2), 15, 100); C.ultimatum = false;
   C.pendingSack = { clubId: club.id, season: world.season, week: world.week };
   world.news.unshift({ season: world.season, week: world.week, text: why || `🚪 Entlassen! ${club.name} trennt sich von dir. Du musst dir einen neuen Verein suchen.` });
-  // offers from smaller clubs – there is always at least one way back
   C.offers = [];
-  const cands = candidates(world, Math.max(25, C.rep - 35), C.rep + 2).sort(() => rng.next() - 0.5).slice(0, 4);
-  for (const c of cands) C.offers.push({ clubId: c.id, goal: boardGoal(world, c), wage: Math.round((0.4 + c.rep / 50) * 1e6 / 1e5) * 1e5, season: world.season, week: world.week, why: 'Neuanfang' });
+  comebackOffers(world, rng);
+}
+
+/** v9.0.1: after a sacking there is ALWAYS a way back. Clubs that fit your reputation first; if
+ *  your reputation has fallen too far, smaller clubs (lower leagues, abroad) still give you a chance. */
+export function comebackOffers(world, rng, n = 4) {
+  const C = ensureCareer(world), old = world.clubs[C.pendingSack?.clubId ?? world.userClubId];
+  const same = (c) => c.id !== old?.id && !!c.women === !!old?.women && !C.offers.some((o) => o.clubId === c.id);
+  const pool = Object.values(world.clubs).filter(same);
+  let fit = pool.filter((c) => c.rep >= C.rep - 35 && c.rep <= C.rep + 4);
+  if (fit.length < n) fit = pool.slice().sort((a, b) => Math.abs(a.rep - (C.rep + 5)) - Math.abs(b.rep - (C.rep + 5))).slice(0, Math.max(n * 3, 10));
+  const pick = fit.sort(() => rng.next() - 0.5).slice(0, n);
+  for (const c of pick) C.offers.push({ clubId: c.id, goal: boardGoal(world, c), wage: Math.round(Math.max(1, (0.4 + c.rep / 50) * 1e6 / 1e5)) * 1e5, season: world.season, week: world.week, why: 'Neuanfang' });
+  return C.offers;
 }
 
 // take a job: the old club becomes an AI club, user-specific state is reset

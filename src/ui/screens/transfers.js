@@ -45,11 +45,17 @@ export function transfersScreen(app, el) {
 
 // ------------------------------------------------------------------ swipe (v2.5)
 // Tinder-style scouting: right = watchlist, left = skip, up = bid. The deck favours squad needs.
+// v9.0.1 swipe filters (kept per save): position or squad needs, age, strength, fee, league, sorting
+const SW_DEF = { pos: 'BEDARF', minAge: 16, maxAge: 40, minOvr: 0, maxPrice: 'budget', league: 'ALLE', sort: 'ovr' };
+const swFilter = (w) => (w.swipeFilter = { ...SW_DEF, ...(w.swipeFilter || {}) });
 function swipeDeck(app) {
-  const w = app.world, club = app.club, skip = (w.swipeSkip ||= []);
-  const needs = squadNeeds(w, club).slice(0, 3);
+  const w = app.world, club = app.club, skip = (w.swipeSkip ||= []), F = swFilter(w);
   const budget = transferAvail(club);
-  const pools = (needs.length ? needs : [{ pos: 'ALLE', minOvr: 0, reason: 'beste verfügbare Spieler' }]).map((n) => searchMarket(w, { pos: n.pos, minOvr: Math.max(0, n.minOvr - 3), maxPrice: Math.max(budget * 0.9, 5e5), sort: 'ovr' }).map((r) => ({ ...r, need: n })));
+  const maxPrice = F.maxPrice === 'budget' ? Math.max(budget * 0.9, 5e5) : F.maxPrice === 'all' ? 0 : +F.maxPrice * 1e6;
+  const base = { minAge: +F.minAge || 0, maxAge: +F.maxAge < 40 ? +F.maxAge : 0, maxPrice, league: F.league, sort: F.sort };
+  const needs = F.pos === 'BEDARF' ? squadNeeds(w, club).slice(0, 3) : [];
+  const groups = F.pos === 'BEDARF' ? (needs.length ? needs : [{ pos: 'ALLE', minOvr: 0, reason: 'beste verfügbare Spieler' }]) : [{ pos: F.pos, minOvr: 0, reason: F.pos === 'ALLE' ? 'deine Filter' : `Position ${F.pos} (Filter)` }];
+  const pools = groups.map((n) => searchMarket(w, { ...base, pos: n.pos, minOvr: Math.max(+F.minOvr || 0, n.minOvr ? n.minOvr - 3 : 0) }).map((r) => ({ ...r, need: n })));
   const seen = new Set(), deck = [];
   for (let i = 0; deck.length < 24 && i < 60; i++) for (const P of pools) { const r = P[i]; if (r && !seen.has(r.p.id) && !skip.includes(r.p.id) && !w.scouting.watch.includes(r.p.id)) { seen.add(r.p.id); deck.push(r); } }
   return deck;
@@ -57,7 +63,21 @@ function swipeDeck(app) {
 function swipe(app, el, redraw) {
   const w = app.world;
   if (!app.swipe || app.swipe.w !== w || app.swipe.week !== w.week) app.swipe = { w, week: w.week, deck: swipeDeck(app), i: 0, stats: { watch: 0, skip: 0 } };
-  const S = app.swipe;
+  const S = app.swipe, F = swFilter(w);
+  const leagues = [['ALLE', 'Alle Ligen'], ['FREI', 'Vereinslos'], ['AUSL', 'Ablösefrei / Vertrag läuft aus'], ...w.leagues.filter((l) => !!l.women === !!app.club.women).map((l) => [l.id, l.name])];
+  const opt = (arr, v) => arr.map(([k, l]) => `<option value="${k}" ${String(k) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const active = Object.keys(SW_DEF).filter((k) => String(F[k]) !== String(SW_DEF[k])).length;
+  const filterHtml = () => `<details class="sw-filter" ${S.openF ? 'open' : ''}><summary><span>🎛️ Filter${active ? ` <i class="tag b">${active} aktiv</i>` : ''}</span><small class="muted">${esc(F.pos === 'BEDARF' ? 'Kaderbedarf' : F.pos === 'ALLE' ? 'Alle Positionen' : F.pos)} · ${F.minAge}–${F.maxAge} J.${+F.minOvr ? ` · ab ${F.minOvr}` : ''} · ${F.maxPrice === 'budget' ? 'im Budget' : F.maxPrice === 'all' ? 'jede Ablöse' : `bis ${F.maxPrice} Mio.`}</small></summary>
+      <div class="sw-fgrid">
+        <label class="field">Position<select id="swf-pos">${opt([['BEDARF', '🎯 Kaderbedarf'], ['ALLE', 'Alle Positionen'], ...POS_ORDER.map((p) => [p, `${p} – ${POSITIONS[p].name}`])], F.pos)}</select></label>
+        <label class="field">Alter von<select id="swf-amin">${opt(Array.from({ length: 25 }, (_, i) => [16 + i, 16 + i]), F.minAge)}</select></label>
+        <label class="field">Alter bis<select id="swf-amax">${opt(Array.from({ length: 25 }, (_, i) => [16 + i, i === 24 ? '40+' : 16 + i]), F.maxAge)}</select></label>
+        <label class="field">Mindeststärke<select id="swf-ovr">${opt([[0, 'egal'], ...[50, 55, 60, 65, 70, 75, 80, 85].map((v) => [v, `ab ${v}`])], F.minOvr)}</select></label>
+        <label class="field">Max. Ablöse<select id="swf-price">${opt([['budget', `Mein Budget (${money(transferAvail(app.club))})`], ['0.5', '0,5 Mio.'], ['1', '1 Mio.'], ['3', '3 Mio.'], ['5', '5 Mio.'], ['10', '10 Mio.'], ['25', '25 Mio.'], ['50', '50 Mio.'], ['100', '100 Mio.'], ['all', 'unbegrenzt']], F.maxPrice)}</select></label>
+        <label class="field">Liga / Herkunft<select id="swf-league">${opt(leagues, F.league)}</select></label>
+        <label class="field">Reihenfolge<select id="swf-sort">${opt([['ovr', 'Stärkste zuerst'], ['pot', 'Höchstes Potenzial'], ['price', 'Günstigste zuerst'], ['age', 'Jüngste zuerst'], ['moneyball', '💰 Moneyball']], F.sort)}</select></label>
+        <div class="field"><span>&nbsp;</span><div class="row-actions"><button class="btn primary" id="swf-go">Anwenden</button><button class="btn ghost" id="swf-reset">Zurücksetzen</button></div></div>
+      </div></details>`;
   const card = (r, top) => { const { p, est, price, need } = r, c = p.clubId ? w.clubs[p.clubId] : null; const pr = projectPlayer({ ...p, ovr: est.ovr, pot: est.exact ? p.pot : Math.round((est.potLo + est.potHi) / 2) });
     return `<div class="sw-card ${top ? 'top' : ''}" style="--c1:${c?.colors.primary || '#445'};--c2:${c?.colors.secondary || '#889'}"><div class="sw-stamp sw-yes">MERKEN</div><div class="sw-stamp sw-no">WEITER</div><div class="sw-stamp sw-bid">BIETEN</div>
       <div class="sw-top">${portrait(p, c, 120)}<div class="sw-ovr"><b class="${ratingClass(est.ovr)}">${fmtRange(est)}</b><small>Pot. ${est.exact ? p.pot : potRange(est)}</small></div></div>
@@ -67,10 +87,19 @@ function swipe(app, el, redraw) {
   const draw = () => {
     const r = S.deck[S.i], n = S.deck[S.i + 1];
     el.innerHTML = `<div class="card sw-wrap"><div class="row-between"><h3>🃏 Transfer-Swipe</h3><span class="muted">${S.stats.watch} gemerkt · ${S.stats.skip} übersprungen · ${Math.max(0, S.deck.length - S.i)} übrig</span></div>
-      <p class="muted">Ziehe nach rechts zum Merken, nach links zum Überspringen, nach oben für ein Angebot – oder nutze die Knöpfe / Pfeiltasten. Vorschläge richten sich nach den Lücken in deinem Kader und deinem Budget.</p>
-      <div class="sw-stage">${r ? `${n ? card(n, false) : ''}${card(r, true)}` : `<div class="sw-empty"><p>Keine weiteren Vorschläge.</p><button class="btn" id="sw-new">🔄 Neue Vorschläge</button></div>`}</div>
+      <p class="muted">Ziehe nach rechts zum Merken, nach links zum Überspringen, nach oben für ein Angebot – oder nutze die Knöpfe / Pfeiltasten. Ohne Filter richten sich die Vorschläge nach den Lücken in deinem Kader und deinem Budget.</p>
+      ${filterHtml()}
+      <div class="sw-stage">${r ? `${n ? card(n, false) : ''}${card(r, true)}` : `<div class="sw-empty"><p>${S.deck.length ? 'Keine weiteren Vorschläge.' : 'Mit diesen Filtern gibt es keine passenden Spieler – lockere sie etwas.'}</p><button class="btn" id="sw-new">🔄 Neue Vorschläge</button></div>`}</div>
       ${r ? '<div class="sw-btns"><button class="btn lg" id="sw-l" title="Überspringen">✕</button><button class="btn lg" id="sw-i" title="Profil">ℹ️</button><button class="btn lg primary" id="sw-u" title="Bieten">💰</button><button class="btn lg" id="sw-r" title="Merken">★</button></div>' : ''}</div>`;
     el.querySelector('#sw-new')?.addEventListener('click', () => { w.swipeSkip = []; app.swipe = null; swipe(app, el, redraw); });
+    el.querySelector('.sw-filter')?.addEventListener('toggle', (e) => { S.openF = e.target.open; });
+    el.querySelector('#swf-go')?.addEventListener('click', () => {
+      const g = (id) => el.querySelector(id).value;
+      let a = +g('#swf-amin'), b = +g('#swf-amax'); if (a > b) [a, b] = [b, a];
+      Object.assign(w.swipeFilter, { pos: g('#swf-pos'), minAge: a, maxAge: b, minOvr: +g('#swf-ovr'), maxPrice: g('#swf-price'), league: g('#swf-league'), sort: g('#swf-sort') });
+      app.swipe = null; swipe(app, el, redraw); app.swipe.openF = false; toast(`${app.swipe.deck.length} Spieler passen zu deinen Filtern`, 1400);
+    });
+    el.querySelector('#swf-reset')?.addEventListener('click', () => { w.swipeFilter = { ...SW_DEF }; app.swipe = null; swipe(app, el, redraw); });
     if (!r) return;
     const top = el.querySelector('.sw-card.top');
     const act = (dir) => {
