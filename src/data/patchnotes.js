@@ -2,6 +2,20 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '10.1.0', date: '29.11.2026', title: 'Neuer Spielmodus: Text-Live',
+    neu: [
+      '📻 Neuer Spielmodus „Text-Live“ (am Spieltag neben „Live im 3D-Stadion“): Das Spiel läuft Minute für Minute als Live-Ticker – mit animiertem 2D-Spielfeld (Spieler mit Rückennummern, Ball mit Flugbahn, Ballführender hervorgehoben), Live-Statistik, Kommentar-Zeilen, großer „TOR!“-Animation und Spielerfotos bei Toren, Karten und Paraden. Tempo 1x–8x, Pause und „Ende“ zum Durchsimulieren; Halbzeit mit Ansprache wie im 3D-Spiel',
+    ],
+    verbessert: [
+      'Gleiche Trikotfarben werden im 2D-Spielfeld automatisch unterscheidbar gemacht',
+    ],
+    behoben: [
+      '⏭ Die Sofortsimulation springt wieder direkt zum Ergebnis – der Highlight-Ticker ist dort jetzt aus (optional unter Einstellungen → Spielablauf wieder einschaltbar). Für ein Live-Erlebnis gibt es den neuen Modus „Text-Live“',
+      '🏁 „Saison abschließen“ oben rechts hatte auf der Saisonende-Seite keine Funktion – jetzt schließt der Knopf die Saison direkt ab (doppeltes Abschließen ist ausgeschlossen)',
+    ],
+    geplant: [],
+  },
+  {
     version: '10.0.0', date: '29.11.2026', title: 'Das größte Update: Highlight-Ticker, Ausgliederung, Weltbühne & mehr',
     neu: [
       '⚡ Highlight-Ticker bei der Sofortsimulation: Das Spiel läuft in rund 10 Sekunden ab – Anzeigetafel mit Wappen, Spielminute, Momentum-Balken, Ticker mit Toren, Paraden, Karten und VAR – und bei jedem Tor eine große „TOR!“-Karte mit Foto des Torschützen (überspringbar, abschaltbar unter Einstellungen → Spielablauf)',

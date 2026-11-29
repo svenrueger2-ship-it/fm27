@@ -5,6 +5,7 @@ import { recordLive } from '../../manager/analysisHub.js';
 import { matchAnalysisHtml, bindMatchAnalysis } from '../matchAnalysis.js';
 import { taskEvent } from '../../manager/progress.js';
 import { MatchEngine } from '../../match/engine.js';
+import { SIM_DT } from '../../match/constants.js';
 import { endWeek } from '../turn.js';
 import { wmCommit } from './wm.js';
 import { tourneyCommit } from './tourney.js';
@@ -88,6 +89,7 @@ export function matchdayScreen(app, el, params = {}) {
     ${(() => { const dn = derbyName(w, fx.h, fx.a); if (!dn) return ''; const hh = headToHead(w, w.userClubId, w.userClubId === H.id ? A.id : H.id); const ch = choreoActive(w, H, A, { big: true }); return `<p class="derby-line">🔥 <b>${esc(dn)}</b> · Derby-Bilanz: ${hh.games ? `${hh.w} S · ${hh.d} U · ${hh.l} N (${hh.gf}:${hh.ga})` : 'noch kein Duell'}${H.id === w.userClubId ? (ch ? ' · 🎨 Deine Kurve zeigt eine Choreo' : ' · Tipp: Gestalte unter Stadion → Fankurve eine Choreo') : ''}</p>`; })()}
     <div class="row-actions center">
       <button class="btn primary lg" id="play3d">▶ Live im 3D-Stadion</button>
+      <button class="btn lg" id="textlive">📻 Text-Live</button>
       <button class="btn lg" id="instant">⏭ Sofortsimulation</button>${!fx.cup && canKonferenz(w) ? '<button class="btn lg" id="konf">📻 Konferenz</button>' : ''}
       <button class="btn lg ghost" id="tac">${isDirector(w) ? `👔 Aufstellung von ${esc(w.coach?.name || 'Trainer')}` : '📋 Taktik & Aufstellung'}</button>
       <button class="btn lg ghost" id="scoutopp">🔎 Gegneranalyse</button>
@@ -101,6 +103,7 @@ export function matchdayScreen(app, el, params = {}) {
   const kick = (fn) => () => preKickoff(app, fx, fn, el); // v7.0.6: reminder popup before kickoff
   el.querySelector('#play3d').onclick = kick(() => app.go('match', { mode: IS_MOBILE ? '3d' : app.settings.engine3d === 'unity' ? 'unity' : app.settings.engine3d === 'unreal' && window.bakusa?.unrealPlay ? 'unreal' : '3d' }));
   el.querySelector('#instant').onclick = kick(() => app.go('match', { mode: 'instant' }));
+  el.querySelector('#textlive').onclick = kick(() => app.go('match', { mode: 'text' }));
   el.querySelector('#konf')?.addEventListener('click', kick(() => app.go('konferenz')));
   el.querySelector('#tac').onclick = () => app.go('tactics');
   el.querySelector('#scoutopp').onclick = () => {
@@ -549,7 +552,7 @@ function liveMatch(app, el, params) {
       const pct = Math.min(100, (engine.time / 5700) * 100);
       const pr = O.querySelector('#prog'); if (pr) pr.style.width = pct + '%';
       const ps = O.querySelector('#pscore'); if (ps) ps.textContent = `${engine.clockText()} · ${T0.score} : ${T1.score}`;
-      if (done) { if (app.settings.instantTicker === false) { O.classList.remove('show'); report(); } else playHighlights(O, () => { O.classList.remove('show'); report(); }); } else setTimeout(tick, 0);
+      if (done) { if (app.settings.instantTicker !== true) { O.classList.remove('show'); report(); } else playHighlights(O, () => { O.classList.remove('show'); report(); }); } else setTimeout(tick, 0);
     };
     setTimeout(tick, 30);
   }
@@ -628,9 +631,100 @@ function liveMatch(app, el, params) {
     el.querySelector('#cont').onclick = () => commitResult(app, { r, H, A, friendly, scene: params.scene, prep: params.prep, wm: params.wm, tourney: params.tourney, record: (w2) => { const ui = engine.teams.findIndex((T) => T.club.id === w2.userClubId); if (ui >= 0) recordLive(w2, engine.teams, ui, r.stats?.[ui]?.possession); } });
   }
 
+  // v10.1 Text-Live: minute-by-minute live text with an animated 2D pitch, live stats and goal animations
+  let textRaf = 0, textPaused = false, textSpeed = 1;
+  function startText() {
+    engine.manualSP = false;
+    el.querySelector('.match').classList.add('text-mode');
+    const stage = $('#stage');
+    stage.innerHTML = `<div class="tl">
+      <div class="tl-left"><div class="tl-pitchwrap"><canvas id="tl-pitch" width="1050" height="680"></canvas><div class="tl-flash" id="tl-flash"></div></div>
+        <div class="tl-stats" id="tl-stats"></div></div>
+      <div class="tl-right"><div class="tl-head"><b>📻 Live-Ticker</b><span class="tl-min" id="tl-min">0'</span></div><div class="tl-feed" id="tl-feed"></div></div>
+      <div class="tl-ctrl"><button class="btn icon" id="tl-pause">⏸</button>${[1, 2, 4, 8].map((x) => `<button class="btn sm tl-sp ${x === 1 ? 'on' : ''}" data-tsp="${x}">${x}x</button>`).join('')}<button class="btn sm" id="tl-instant">⏭ Ende</button></div></div>`;
+    const cv = $('#tl-pitch'), g = cv.getContext('2d');
+    const feed = $('#tl-feed');
+    const ICON = { goal: '⚽', yellow: '🟨', red: '🟥', sub: '🔁', injury: '🩹', save: '🧤', penalty: '🎯', offside: '🚩', halftime: '⏸️', fulltime: '🏁', miss: '💨', var: '📺', foul: '⚠️', coach: '📋' };
+    const add = (min, icon, text, cls = '', team = null) => {
+      const d = document.createElement('div');
+      d.className = `tl-line ${cls} ${team === 0 ? 'th' : team === 1 ? 'ta' : ''}`;
+      if (team != null) d.style.setProperty('--tc', team === 0 ? T0.kit.primary : T1.kit.primary);
+      d.innerHTML = `<span class="tl-m">${esc(min)}</span><span class="tl-i">${icon}</span><span class="tl-t">${esc(text)}</span>`;
+      feed.prepend(d);
+      while (feed.children.length > 60) feed.lastChild.remove();
+    };
+    add("0'", '🏟️', `Willkommen im ${H.stadium.name}! ${H.name} gegen ${A.name} – gleich geht es los.`, 'tl-big');
+    let lastMin = -1, flashT = 0, flashC = '#fff';
+    engine.on((e) => {
+      if (!ICON[e.type]) return;
+      const big = e.type === 'goal' || e.type === 'red' || e.type === 'penalty' || (e.type === 'var' && e.overturned);
+      add(e.minuteText || '', ICON[e.type], e.text, `tl-e-${e.type}${big ? ' tl-big' : ''}`, e.team ?? null);
+      if (e.type === 'goal') { flashT = 1; flashC = engine.teams[e.team].kit.primary; const f = $('#tl-flash'); f.style.setProperty('--fc', flashC); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+    });
+    const W = cv.width, Hh = cv.height, sx = (x) => ((x + 52.5) / 105) * W, sz = (z) => ((z + 34) / 68) * Hh;
+    const hex = (c) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i.exec(c || '') || [0, '88', '88', '88']; return [1, 2, 3].map((i) => parseInt(m[i], 16)); };
+    const near = (a, b) => { const x = hex(a), y = hex(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 110; };
+    const KIT = [[T0.kit.primary, T0.kit.secondary], near(T0.kit.primary, T1.kit.primary) ? [T1.kit.secondary && !near(T1.kit.secondary, T0.kit.primary) ? T1.kit.secondary : '#f4f4f4', near(T1.kit.secondary || '#fff', T0.kit.primary) ? '#111' : T1.kit.primary] : [T1.kit.primary, T1.kit.secondary]];
+    const trail = [];
+    const draw = () => {
+      g.clearRect(0, 0, W, Hh);
+      for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#2b8a45' : '#279140'; g.fillRect((i * W) / 12, 0, W / 12 + 1, Hh); }
+      g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 3;
+      g.strokeRect(12, 12, W - 24, Hh - 24); g.beginPath(); g.moveTo(W / 2, 12); g.lineTo(W / 2, Hh - 12); g.stroke();
+      g.beginPath(); g.arc(W / 2, Hh / 2, 90, 0, Math.PI * 2); g.stroke();
+      g.strokeRect(12, sz(-20.16), sx(-36) - 12, sz(20.16) - sz(-20.16)); g.strokeRect(sx(36), sz(-20.16), W - 12 - sx(36), sz(20.16) - sz(-20.16));
+      g.strokeRect(12, sz(-9.16), sx(-47) - 12, sz(9.16) - sz(-9.16)); g.strokeRect(sx(47), sz(-9.16), W - 12 - sx(47), sz(9.16) - sz(-9.16));
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(2, sz(-3.66), 10, sz(3.66) - sz(-3.66)); g.fillRect(W - 12, sz(-3.66), 10, sz(3.66) - sz(-3.66));
+      // attacking glow on the side with the ball
+      const b = engine.ball.pos, bx = sx(b.x), bz = sz(b.z);
+      const grd = g.createRadialGradient(bx, bz, 10, bx, bz, 220); grd.addColorStop(0, 'rgba(255,255,255,.12)'); grd.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grd; g.fillRect(0, 0, W, Hh);
+      if (flashT > 0) { g.fillStyle = flashC; g.globalAlpha = flashT * 0.35; g.fillRect(0, 0, W, Hh); g.globalAlpha = 1; flashT = Math.max(0, flashT - 0.02); }
+      for (const T of engine.teams) for (const p of T.players) {
+        if (p.offPitch || p.sentOff || p.minuteIn == null) continue;
+        const x = sx(p.pos.x), z = sz(p.pos.z), own = engine.ball.owner === p;
+        g.beginPath(); g.arc(x, z + 3, 17, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill();
+        const K = KIT[T === T0 ? 0 : 1];
+        g.beginPath(); g.arc(x, z, 16, 0, Math.PI * 2); g.fillStyle = p.role === 'TW' ? '#222' : K[0]; g.fill();
+        g.lineWidth = own ? 5 : 3; g.strokeStyle = own ? '#ffd24a' : K[1]; g.stroke();
+        g.fillStyle = p.role === 'TW' ? '#fff' : K[1]; g.font = 'bold 15px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(p.data.number ?? ''), x, z + 1);
+        if (own) { g.font = 'bold 15px system-ui'; g.fillStyle = '#fff'; g.fillText(p.data.lastName, x, z - 28); }
+      }
+      trail.push([bx, bz]); if (trail.length > 14) trail.shift();
+      for (let i = 0; i < trail.length; i++) { g.beginPath(); g.arc(trail[i][0], trail[i][1], 3 + i * 0.3, 0, Math.PI * 2); g.fillStyle = `rgba(255,255,255,${(i / trail.length) * 0.35})`; g.fill(); }
+      g.beginPath(); g.arc(bx, bz, 9 + (b.y || 0) * 2.5, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke();
+    };
+    const stats = () => {
+      const a = T0.stats || {}, b2 = T1.stats || {};
+      const pt = engine.possession[0] + engine.possession[1] || 1, pos0 = Math.round((engine.possession[0] / pt) * 100), row = (l, x, y, fmt = (v) => v) => { const t = (x + y) || 1; return `<div class="tl-st"><b>${fmt(x)}</b><span>${l}<i><u style="width:${(x / t) * 100}%;background:${KIT[0][0]}"></u><u style="width:${(y / t) * 100}%;background:${KIT[1][0]}"></u></i></span><b>${fmt(y)}</b></div>`; };
+      $('#tl-stats').innerHTML = row('Ballbesitz', pos0, 100 - pos0, (v) => v + ' %') + row('Schüsse', a.shots || 0, b2.shots || 0) + row('Aufs Tor', a.onTarget || 0, b2.onTarget || 0) + row('Zweikämpfe gew.', a.duelsWon || 0, b2.duelsWon || 0) + row('Ecken', a.corners || 0, b2.corners || 0);
+    };
+    let last = performance.now(), acc = 0, statT = 0;
+    const loop = (now) => {
+      textRaf = requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (!textPaused && !finished && engine.phase !== 'halftime' && engine.phase !== 'fulltime' && !$('#overlay')?.classList.contains('show')) {
+        acc += dt * 30 * textSpeed;
+        const n = Math.floor(acc / SIM_DT); acc -= n * SIM_DT;
+        for (let i = 0; i < n && engine.phase !== 'halftime' && engine.phase !== 'fulltime'; i++) engine.step(SIM_DT);
+        const line = commentator.tick(dt * 30 * textSpeed);
+        const m = engine.minute();
+        if (line && m !== lastMin) { lastMin = m; add(engine.minuteText(), '🎙️', line, 'tl-com'); }
+      }
+      $('#tl-min').textContent = engine.clockText();
+      $('#sc').textContent = `${T0.score} : ${T1.score}`; $('#clk').textContent = engine.clockText();
+      draw();
+      if ((statT += dt) > 0.5) { statT = 0; stats(); }
+    };
+    textRaf = requestAnimationFrame(loop);
+    $('#tl-pause').onclick = () => { textPaused = !textPaused; $('#tl-pause').textContent = textPaused ? '▶' : '⏸'; };
+    stage.querySelectorAll('[data-tsp]').forEach((bt) => (bt.onclick = () => { textSpeed = +bt.dataset.tsp; stage.querySelectorAll('[data-tsp]').forEach((x) => x.classList.toggle('on', x === bt)); }));
+    $('#tl-instant').onclick = () => { cancelAnimationFrame(textRaf); runInstant(); };
+  }
+
   if (params.mode === 'instant') { runInstant(); }
+  else if (params.mode === 'text') startText();
   else startView();
-  return () => { view?.dispose(); };
+  return () => { view?.dispose(); cancelAnimationFrame(textRaf); };
 }
 
 // v3.1: shared by the classic 3D mode and the Unity mode – books the result into the season

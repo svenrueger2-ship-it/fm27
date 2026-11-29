@@ -153,7 +153,7 @@ export class App {
         const w = this.world;
         if (isMatchToday(w)) return this.go('matchday');
         if (w.tourney && !w.tourney.done) { const b = this.screen === 'tourney' && document.getElementById('t-next'); if (b) return b.click(); return this.go('tourney'); }
-        if (isUserSeasonOver(w)) return this.go('seasonEnd');
+        if (isUserSeasonOver(w)) { if (this.screen === 'seasonEnd') { const b = document.getElementById('end'); if (b && !b.disabled) { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); return b.click(); } } return this.go('seasonEnd'); } // v10.1: on the season-end page the button closes the season
         // v3.0.4: already in the calendar → "Weiter" moves on one day instead of re-opening the same screen
         const step = this.screen === 'calendar' && document.getElementById('cal-step');
         if (step && !step.disabled) step.click(); else this.go('calendar');

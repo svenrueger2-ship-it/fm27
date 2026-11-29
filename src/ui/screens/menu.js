@@ -368,7 +368,7 @@ function settingsForm(app, tab = app.setTab || 'anzeige') {
       ${sel('s-sp', 'Standard-Spielgeschwindigkeit', '', s.speed, [[1, '1x'], [2, '2x'], [4, '4x'], [8, '8x'], ['highlights', 'Nur Highlights']])}
       ${sel('s-cam', 'Standard-Kamera', '', s.camera, CAMERA_MODES)}
       ${tog('s-rep', 'Wiederholungen nach Toren', 'Multi-Kamera-Replay nach jedem Treffer', s.replays !== false)}
-      ${tog('s-itick', 'Highlight-Ticker bei der Sofortsimulation', 'Das Spiel läuft in ca. 10 Sekunden mit Toren, Karten und Torkarte ab (überspringbar)', s.instantTicker !== false)}
+      ${tog('s-itick', 'Highlight-Ticker bei der Sofortsimulation', 'Aus = die Sofortsimulation springt direkt zum Ergebnis. Für ein Live-Erlebnis gibt es den Modus „Text-Live“ am Spieltag.', s.instantTicker === true)}
       ${tog('s-hl', 'Highlights nach dem Abpfiff', 'Unity/Unreal: Tore und Großchancen als Zusammenschnitt', s.highlights !== false)}
       ${tog('s-wfx', 'Wetter-Effekte', 'Regen, Schnee und Nebel im Stadion', s.weatherFx !== false)}
       ${tog('s-pyro', 'Pyrotechnik & Rauch', 'Bengalos und Rauch in den Fankurven', s.pyro !== 'aus')}
@@ -491,6 +491,7 @@ export function seasonEndScreen(app, el) {
     <button class="btn primary" id="end">Saison abschließen & neue Saison starten</button></div><div id="sum"></div></div>`;
   el.querySelectorAll('.gala-card[data-p]').forEach((c) => (c.onclick = () => import('./manager.js').then((m) => m.playerModal(app, w.players[c.dataset.p]))));
   el.querySelector('#end').onclick = async () => {
+    const eb = el.querySelector('#end'); if (eb.disabled) return; eb.disabled = true; eb.textContent = 'Saison wird abgeschlossen …'; // v10.1 no double close
     const rng = newRng(w);
     const story = buildStory(w);
     const scRes = evaluateScenario(w);
