@@ -5,7 +5,7 @@ import { IS_MOBILE } from '../../core/device.js';
 // loans with buy option, incoming offers, transfer list, contract extensions, history.
 import {
   searchMarket, askingPrice, estimate, assignScout, makeBid, signPending, contractDemand, extendContract,
-  loanTerms, requestLoan, exerciseOption, toggleListed, respondOffer, swapValue, windowInfo, maxScouts, knowledge, wageRoom, wageOver, preContractWeek, executeTransfer, transferAvail } from '../../manager/transfers.js';
+  loanTerms, requestLoan, exerciseOption, toggleListed, respondOffer, swapValue, windowInfo, maxScouts, knowledge, wageRoom, wageOver, preContractWeek, executeTransfer, transferAvail , dataStats } from '../../manager/transfers.js';
 import { squadNeeds } from '../../manager/clubAI.js';
 import { taskEvent } from '../../manager/progress.js';
 import { projectPlayer, projectionSvg } from '../../manager/projection.js';
@@ -107,17 +107,17 @@ function markt(app, el, redraw) {
       <label class="field">Name<input class="input" id="f-name" value="${esc(f.name)}" placeholder="Spieler suchen…"></label>
       <label class="field">Position<select id="f-pos">${['ALLE', ...POS_ORDER].map((p) => `<option ${p === f.pos ? 'selected' : ''} value="${p}">${p === 'ALLE' ? 'Alle Positionen' : `${p} – ${POSITIONS[p].name}`}</option>`).join('')}</select></label>
       <label class="field">Liga<select id="f-league">${leagues.map(([v, l]) => `<option value="${v}" ${v === f.league ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="field">Sortierung<select id="f-sort">${[['ovr', 'Stärke'], ['pot', 'Potenzial'], ['price', 'Preis'], ['age', 'Alter']].map(([v, l]) => `<option value="${v}" ${v === f.sort ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field">Sortierung<select id="f-sort">${[['ovr', 'Stärke'], ['pot', 'Potenzial'], ['price', 'Preis'], ['age', 'Alter'], ['data', '📈 Daten-Score'], ['moneyball', '💰 Moneyball (Leistung pro €)']].map(([v, l]) => `<option value="${v}" ${v === f.sort ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="field">Max. Alter<input class="input" id="f-age" type="number" min="16" max="40" value="${esc(f.maxAge)}"></label>
       <label class="field">Min. Stärke<input class="input" id="f-ovr" type="number" min="30" max="99" value="${esc(f.minOvr)}"></label>
       <label class="field">Max. Ablöse (Mio. €)<input class="input" id="f-price" type="number" min="0" step="0.5" value="${esc(f.maxPrice)}"></label>
       <div class="field"><span>&nbsp;</span><button class="btn primary" id="f-go">Suchen</button></div>
-    </div><p class="muted">Stärke und Potenzial nicht gescouteter Spieler sind nur Schätzungen (Spanne). Ein Scout liefert exakte Werte und einen Bericht.</p></div>
+    </div>${f.sort === 'data' || f.sort === 'moneyball' ? '<p class="small">📈 <b>Daten-Scouting:</b> sortiert nach echter Leistung dieser Saison (Ø-Note, Torbeteiligung pro Spiel, Einsätze) – unabhängig von Ruf und Stärkewert. „Moneyball“ teilt das durch Ablöse + Gehalt und findet unterschätzte Schnäppchen. Mindestens 4 Einsätze.</p>' : ''}<p class="muted">Stärke und Potenzial nicht gescouteter Spieler sind nur Schätzungen (Spanne). Ein Scout liefert exakte Werte und einen Bericht.</p></div>
     <div class="card table-wrap"><table class="tbl"><thead><tr><th>Spieler</th><th>Pos</th><th>Alter</th><th>Verein</th><th>Stärke</th><th>Potenzial</th><th>Marktwert</th><th>Ablöse</th><th></th></tr></thead><tbody>
-    ${res.slice(0, app.tf.lim || (IS_MOBILE ? 40 : 120)).map(({ p, est, price }) => { const c = p.clubId ? w.clubs[p.clubId] : null; const watched = w.scouting.watch.includes(p.id);
+    ${res.slice(0, app.tf.lim || (IS_MOBILE ? 40 : 120)).map(({ p, est, price, ds, dpm }) => { const c = p.clubId ? w.clubs[p.clubId] : null; const watched = w.scouting.watch.includes(p.id);
       return `<tr data-p="${p.id}"><td class="nm">${portrait(p, c, 28)}<span>${flag(p.nation)} ${esc(pname(p))}${w.transfer.listed.includes(p.id) ? ' <i class="tag y">Transferliste</i>' : ''}${p.releaseClause ? ' <i class="tag b">Klausel</i>' : ''}${p.loan ? ' <i class="tag r">verliehen</i>' : ''}</span></td>
       <td><span class="pos pos-${POSITIONS[p.pos].group}">${p.pos}</span></td><td>${p.age}</td><td>${c ? `${crest(c, 18)} ${esc(c.short)}` : '<i class="tag">vereinslos</i>'}</td>
-      <td><b class="${ratingClass(est.ovr)}">${fmtRange(est)}</b>${est.exact ? ' ✓' : ''}</td><td>${est.exact ? p.pot : potRange(est)}</td><td>${money(p.value)}</td><td><b>${c ? money(price) : 'ablösefrei'}</b></td>
+      <td><b class="${ratingClass(est.ovr)}">${fmtRange(est)}</b>${est.exact ? ' ✓' : ''}</td><td>${est.exact ? p.pot : potRange(est)}</td><td>${money(p.value)}</td><td><b>${c ? money(price) : 'ablösefrei'}</b>${ds ? (() => { const D = dataStats(p); return `<br><small class="muted" title="Daten-Score aus Ø-Note, Toren und Vorlagen pro Spiel (${D.src})">📈 ${ds} · Ø ${(D.rating || 6.5).toFixed(1)} · ${((D.goals + D.assists) / D.apps).toFixed(2)} Sc/Sp`; })() + `${f.sort === 'moneyball' ? ` · ${dpm.toFixed(0)}/Mio` : ''}</small>` : ''}</td>
       <td><button class="btn sm" data-watch="${p.id}">${watched ? '★' : '☆'}</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="muted">Keine Spieler gefunden.</td></tr>'}
     </tbody></table>${res.length > (app.tf.lim || (IS_MOBILE ? 40 : 120)) ? '<div class="row-actions center"><button class="btn sm" id="f-more">Mehr anzeigen</button></div>' : ''}</div>`;
   el.querySelector('#f-more')?.addEventListener('click', () => { app.tf.lim = (app.tf.lim || 40) + 40; redraw(); });

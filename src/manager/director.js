@@ -9,7 +9,7 @@ const FIRST = ['Marco', 'Thomas', 'Julian', 'Niko', 'André', 'Sebastian', 'Pep'
 const LAST = ['Reinhardt', 'Kessler', 'Brenner', 'Valdés', 'Moretti', 'Hartmann', 'Lindqvist', 'Novak', 'Baumann', 'Ferreira', 'Kovač', 'Weber', 'Santos', 'Albrecht', 'Lorenz', 'Romero'];
 const FORMS = ['4-3-3', '4-2-3-1', '4-4-2', '3-5-2', '4-1-4-1'];
 
-export const isDirector = (world) => world.mode === 'director';
+export const isDirector = (world) => world.mode === 'director' || world.mode === 'president'; // v9.0: the president also employs an AI head coach
 
 export function makeCoach(rng, rep, quality = null) {
   const q = quality ?? clamp(Math.round((rep - 35) / 13 + rng.normal(0, 0.8)), 1, 5);

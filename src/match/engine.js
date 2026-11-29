@@ -51,7 +51,7 @@ export class MatchEngine {
     return {
       idx, club, tactic: { ...club.tactic }, formation: lineup.formation, slots, players,
       bench: [...lineup.bench], subsLeft: 5, score: 0, active: [],
-      stats: { shots: 0, onTarget: 0, passes: 0, passesOk: 0, fouls: 0, corners: 0, yellow: 0, red: 0, xg: 0, offsides: 0, saves: 0, tackles: 0 },
+      stats: { shots: 0, onTarget: 0, passes: 0, passesOk: 0, fouls: 0, corners: 0, yellow: 0, red: 0, xg: 0, offsides: 0, saves: 0, tackles: 0, duels: 0, duelsWon: 0 },
       kit: club.colors, familiarity: club.familiarity ?? 0.8,
       analysis: { heat: new Array(12 * 8).fill(0), links: {}, shots: [], pos: {} }, shout: null,
     };
@@ -79,6 +79,10 @@ export class MatchEngine {
   // Coordinates are normalised so that the team always attacks to the right (+x).
   track() {
     for (const T of this.teams) {
+      for (const p of T.players) {
+        if (p.mood) p.mood *= 0.9995;
+        if (p.order && this.simTime > p.order.until) { p.order = null; p.shootMul = 1; p.workMul = T.focus?.work || 1; }
+      }
       const d = this.dirOf(T.idx), A = T.analysis;
       for (const p of T.players) {
         if (p.offPitch || p.sentOff) continue;
@@ -156,6 +160,42 @@ export class MatchEngine {
   }
 
   // v4.0 team talk: focus for the whole team (calm = decision noise, work = intensity, foul = temperament)
+  // v9.0 emotions: match events change the mood of players; mood drifts back slowly (see track()).
+  emote(e, player) {
+    const P = (p, d) => { if (p && !p.offPitch) p.mood = Math.max(-1, Math.min(1, (p.mood || 0) + d)); };
+    const team = (t, d) => { for (const p of this.teams[t]?.players || []) P(p, d); };
+    if (e.type === 'goal') {
+      team(e.team, 0.15); team(1 - e.team, -0.12);
+      if (!e.own && player?.data) P(player, 0.4);
+      if (e.assist != null) P(this.teams[e.team].players.find((q) => q.id === e.assist), 0.25);
+      P(this.teams[1 - e.team].players.find((q) => q.isGK && !q.offPitch), -0.15);
+    } else if (e.type === 'yellow') P(player, -0.2);
+    else if (e.type === 'red') team(e.team, -0.15);
+    else if (e.type === 'save') P(player, 0.12);
+    else if (e.type === 'miss' && player?.data) P(player, -0.15);
+  }
+  moodLabel(p) { const m = p.mood || 0; return m > 0.45 ? ['🤩', 'euphorisch'] : m > 0.15 ? ['😀', 'selbstbewusst'] : m < -0.45 ? ['😡', 'frustriert'] : m < -0.15 ? ['😟', 'verunsichert'] : ['😐', 'normal']; }
+
+  /** v9.0 individual touchline instruction for one player (~10 match minutes). */
+  playerShout(t, id, key) {
+    const p = this.teams[t]?.players.find((q) => q.id === id && !q.offPitch && !q.sentOff);
+    if (!p) return null;
+    if (p.order && this.simTime < p.order.until && p.order.key === key) return { p, msg: 'hat die Anweisung schon' };
+    const temper = temperOf(p.data), prof = ['Professionell', 'Führungsspieler', 'Perfektionist', 'Ehrgeizig'].includes(p.data.personality) ? 0.8 : p.data.personality === 'Lässig' || p.data.personality === 'Launisch' ? 0.2 : 0.5;
+    let msg = '';
+    p.shootMul = 1; p.workMul = this.teams[t].focus?.work || 1;
+    if (key === 'lob') { const d = 0.3 * (1 - (p.mood || 0)) * (p.mood < 0 ? 1.3 : 0.7); p.mood = Math.min(1, (p.mood || 0) + d); msg = p.mood > 0.3 ? 'strotzt jetzt vor Selbstvertrauen' : 'nickt dankbar'; }
+    else if (key === 'wach') {
+      p.workMul *= 1.07;
+      const ok = this.rng.chance(0.45 + prof * 0.4 - temper * 0.25);
+      p.mood = Math.max(-1, Math.min(1, (p.mood || 0) + (ok ? 0.12 : -0.2))); msg = ok ? 'reißt sich zusammen und läuft mehr' : 'reagiert gereizt auf die Kritik';
+    } else if (key === 'ruhe') { if ((p.mood || 0) < 0) p.mood *= 0.4; msg = p.yellow ? 'nimmt die Hinweise an und geht vorsichtiger in Zweikämpfe' : 'atmet durch und wirkt ruhiger'; }
+    else if (key === 'schuss') { p.shootMul = 1.4; msg = 'sucht jetzt öfter den Abschluss'; }
+    else if (key === 'ab') { p.shootMul = 0.65; msg = 'spielt jetzt eher den Mitspieler an'; }
+    p.order = { key, until: this.simTime + 600 };
+    return { p, msg };
+  }
+
   setFocus(t, focus) {
     const T = this.teams[t]; if (!T) return;
     T.focus = focus ? { ...focus } : null;
@@ -214,6 +254,7 @@ export class MatchEngine {
     const e = { type, team, side: team === 0 ? 'h' : team === 1 ? 'a' : null, player: player?.id ?? player ?? null,
       name: player?.data ? player.data.lastName : null, minute: this.minute(), minuteText: this.minuteText(), text, ...extra };
     this.events.push(e);
+    this.emote(e, player);
     this.emit(e);
     return e;
   }
@@ -402,7 +443,7 @@ export class MatchEngine {
     const d = Math.hypot(tx - b.pos.x, tz - b.pos.z);
     const vEnd = clamp(4 + d * 0.3, 5, 14);
     const v0 = Math.min(solveRollSpeed(d, vEnd), 30);
-    const err = (0.016 + (100 - a.passspiel) * 0.0011 + (100 - a.technik) * 0.0003) * (1 + this.pressureFactor(pressure) * 1.2) * (1 + (1 - p.energy) * 0.5);
+    const err = (0.016 + (100 - a.passspiel) * 0.0011 + (100 - a.technik) * 0.0003) * (1 + this.pressureFactor(pressure) * 1.2) * (1 + (1 - p.energy) * 0.5) * (1 - (p.mood || 0) * 0.1);
     const ang = Math.atan2(tz - b.pos.z, tx - b.pos.x) + rng.normal(0, err);
     const v = v0 * (1 + rng.normal(0, err * 0.5));
     this.registerPass(p, receiver, tx, tz);
@@ -464,7 +505,8 @@ export class MatchEngine {
     const vy = (yt - b.pos.y + 0.5 * G * th * th) / th;
     const skill = header ? a.kopfball : a.abschluss;
     let err = 0.02 + (100 - skill) * 0.0011 + this.pressureFactor(pressure) * 0.035 + (1 - p.energy) * 0.02 + Math.max(0, dist - 18) * 0.0015;
-    if (penalty) err = 0.008 + (100 - a.abschluss) * 0.0006;
+    err *= 1 - (p.mood || 0) * 0.12; // v9.0 confidence
+    if (penalty) err = 0.008 + (100 - a.abschluss) * 0.0006 - (p.mood || 0) * 0.002;
     if (aim) { // v6.0 user-aimed shot: target, timing quality and power from the mini-game
       const zt2 = clamp(aim.z, -GOAL_HW - 0.6, GOAL_HW + 0.6), yt2 = clamp(aim.y + Math.max(0, (aim.power ?? 0.7) - 0.78) * 2.2, 0.1, 3.2);
       const w2 = toWorld(this, t, HALF_L + 0.3, zt2), dx2 = w2.x - b.pos.x, dz2 = w2.z - b.pos.z, dh2 = Math.hypot(dx2, dz2);
@@ -663,13 +705,18 @@ export class MatchEngine {
     } else def.startAction(isGK ? 'dive' : 'tackle', isGK ? 0.9 : 0.45, isGK ? { dir: 1, high: false } : {});
     let p = 0.36 + (a.tackling - c.dribbling) / 140 + (a.kraft - c.kraft) / 400 + (slide ? 0.06 : 0) - (d > 1.4 ? 0.08 : 0);
     if (isGK) p = 0.45 + (a.herauslaufen - c.dribbling) / 150;
-    p = clamp(p * (0.85 + 0.15 * def.energy) + (styleFx(def.data).tackle || 0), 0.08, 0.85); // v3.4 tackling specialists
+    p = clamp(p * (0.85 + 0.15 * def.energy) + (styleFx(def.data).tackle || 0) + (def.mood || 0) * 0.03, 0.08, 0.85); // v3.4 tackling specialists
     const fx = Math.cos(carrier.facing), fz = Math.sin(carrier.facing);
     const behind = (def.pos.x - carrier.pos.x) * fx + (def.pos.z - carrier.pos.z) * fz < -0.4;
     const foulP = ((slide ? 0.17 : 0.07) + (behind ? 0.12 : 0) + (100 - (isGK ? a.herauslaufen : a.tackling)) / 1000 + (isGK ? 0.08 : 0)) * (styleFx(def.data).foul || 1) * (0.8 + temperOf(def.data) * 0.5) * (this.teams[def.team].focus?.foul || 1); // hot-heads foul more
-    const T = this.teams[def.team];
-    if (rng.chance(p)) {
-      if (rng.chance(foulP * 0.3)) { this.foul(def, carrier, slide, behind); return; }
+    const frus = 1 + Math.max(0, -(def.mood || 0)) * 0.6 * (def.order?.key === 'ruhe' ? 0.4 : 1); // v9.0 frustrated players foul more
+    const T = this.teams[def.team], CT = this.teams[carrier.team];
+    // v9.0 Zweikampfquote: every tackle attempt is a duel for both sides.
+    T.stats.duels++; CT.stats.duels++; def.stats.duels++; carrier.stats.duels++;
+    const won = rng.chance(p);
+    if (won) { T.stats.duelsWon++; def.stats.duelsWon++; } else { CT.stats.duelsWon++; carrier.stats.duelsWon++; }
+    if (won) {
+      if (rng.chance(foulP * frus * 0.3)) { this.foul(def, carrier, slide, behind); return; }
       def.stats.tackles++; def.rating += 0.1; T.stats.tackles++; this.d('tackleWon');
       carrier.stun = 0.45; carrier.touchCooldown = 0.5;
       if (!slide && !isGK && rng.chance(0.55)) { this.gainPossession(def); }
@@ -681,7 +728,7 @@ export class MatchEngine {
         this.touch(def); def.touchCooldown = 0.25;
         this.pass = null;
       }
-    } else if (rng.chance(foulP)) this.foul(def, carrier, slide, behind);
+    } else if (rng.chance(foulP * frus)) this.foul(def, carrier, slide, behind);
     else { def.stun = slide ? 1.3 : 0.6; carrier.rating += 0.05; }
   }
 

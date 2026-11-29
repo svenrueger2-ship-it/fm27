@@ -73,7 +73,7 @@ export function weeklyFinance(world, club, league, { homeGame, rank }) {
   if (club.sponsorDeals) for (const d of Object.values(club.sponsorDeals)) if (d) add('sponsors', `${d.slotName}: ${d.brand}`, d.perSeason / W);
   if (club.id === world.userClubId && skillRank(world, 'finanzen')) { const base = rows.filter((r) => ['tickets', 'sponsors', 'merch'].includes(r.key)).reduce((s, r) => s + r.amount, 0); if (base > 0) add('sponsors', 'Vermarktungsgeschick (Manager-Skill)', base * 0.025 * skillRank(world, 'finanzen')); }
   add('wages', 'Gehälter', -weeklyWages(world, club) / W);
-  if (world.mode === 'director' && world.coach && club.id === world.userClubId) add('wages', `Cheftrainer ${world.coach.name}`, -world.coach.wage / W);
+  if ((world.mode === 'director' || world.mode === 'president') && world.coach && club.id === world.userClubId) add('wages', `Cheftrainer ${world.coach.name}`, -world.coach.wage / W);
   if (isHumanClub(world, club.id)) {
     const staff = Object.values(world.staff?.members || {}).reduce((a, m) => a + m.wage, 0) + (world.scoutNet?.scouts || []).reduce((a, s) => a + s.wage, 0);
     add('wages', 'Trainerstab & Scouts', -staff / W);

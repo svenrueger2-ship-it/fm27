@@ -22,7 +22,7 @@ export function tacticsScreen(app, el) {
     const xiSet = new Set(L.xi);
     const pool = club.squad.map((id) => w.players[id]).sort((a, b) => b.ovr - a.ovr);
     const slotXY = (s) => ({ x: 150 + s[2] * 118, y: s[0] === 'TW' ? 386 : 332 - s[1] * 278 });
-    const dir = w.mode === 'director' && w.coach;
+    const dir = (w.mode === 'director' || w.mode === 'president') && w.coach;
     const SP = (T.setPieces ||= {});
     el.innerHTML = `<div class="page"><div class="page-head"><h2>Taktik</h2><div class="row-actions">${dir ? '' : '<button class="btn sm" id="auto">Automatisch aufstellen</button>'}</div></div>
     ${dir ? `<div class="card director-note">👔 <b>Sportdirektor-Modus:</b> Cheftrainer <b>${w.coach.name}</b> (${'★'.repeat(w.coach.quality)}${'☆'.repeat(5 - w.coach.quality)}) stellt auf und spielt <b>${w.coach.style}</b> im <b>${w.coach.formation}</b>. Du kannst ihn in der Vereinszentrale ersetzen.</div>` : ''}

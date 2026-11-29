@@ -491,7 +491,7 @@ function carrierThink(E, T, p) {
     xg *= Math.max(0.35, 1 - block) * (pressure < 1.5 ? 0.8 : 1);
     const skill = 0.6 + a.abschluss / 160;
     const longShot = me.x < 30 ? a.schusskraft / 99 : 1;
-    const score = xg * skill * longShot * (8.0 + tac.mentality * 1.2) * (1 + gs.urgency * 0.45) * (p.roleDef?.shot || 1) * (fx.shot || 1) + noise();
+    const score = xg * skill * longShot * (8.0 + tac.mentality * 1.2) * (1 + gs.urgency * 0.45) * (p.roleDef?.shot || 1) * (fx.shot || 1) * (p.shootMul || 1) + noise();
     if (rawXg > 0.012 - gs.urgency * 0.004 && xg > 0.005) options.push({ kind: 'shot', score });
   }
 

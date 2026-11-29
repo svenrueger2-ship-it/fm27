@@ -282,7 +282,8 @@ export function confirmClub(app, w, id) {
     <p>${esc(L.name)} · Vorstandsziel: <b>${goal}</b></p>
     <div class="mode-pick"><b>Spielmodus</b>
       <label><input type="radio" name="mode" value="manager" checked><span><b>Trainer & Manager</b><small>Du machst alles: Aufstellung, Taktik, Wechsel, Transfers, Finanzen.</small></span></label>
-      <label><input type="radio" name="mode" value="director"><span><b>Sportdirektor</b><small>Du planst Kader, Transfers, Finanzen und Stadion. Ein KI-Cheftrainer stellt auf, wählt die Taktik und wechselt ein – du kannst ihn entlassen.</small></span></label></div>
+      <label><input type="radio" name="mode" value="director"><span><b>Sportdirektor</b><small>Du planst Kader, Transfers, Finanzen und Stadion. Ein KI-Cheftrainer stellt auf, wählt die Taktik und wechselt ein – du kannst ihn entlassen.</small></span></label>
+      <label><input type="radio" name="mode" value="president"><span><b>🏛️ Präsident</b><small>Du führst den Verein: Finanzen, Investoren, Mitgliederversammlung, Trainerwahl. Ein KI-Trainer coacht – abwählen können dich nur die Mitglieder.</small></span></label></div>
     <div class="mode-pick diff-pick"><b>Schwierigkeitsgrad</b>${Object.entries(DIFFICULTIES).map(([k, d]) => `<label><input type="radio" name="diff" value="${k}" ${k === 'normal' ? 'checked' : ''}><span><b>${d.icon} ${d.label}</b><small>${esc(d.desc)}</small></span></label>`).join('')}</div>
         <label class="field">Herausforderung (optional)<select id="chal" class="input">${CHALLENGES.map((c) => `<option value="${c.id}" title="${esc(c.desc)}">${esc(c.name)}${c.id !== 'none' ? ` – ${esc(c.desc)}` : ''}</option>`).join('')}</select></label>
     <details class="hot-setup"><summary>👥 Mehrspieler auf einem Gerät (Hotseat)</summary>
@@ -304,7 +305,7 @@ export function confirmClub(app, w, id) {
     w.userClubId = id;
     w.manager = { name: 'Manager', goal }; // the manager himself is created in the next step (v3.0.4)
     w.mode = m.el.querySelector('input[name=mode]:checked')?.value || 'manager';
-    if (w.mode === 'director') { const rng = newRng(w); ensureCoach(w, rng); coachDecides(w); }
+    if (w.mode === 'director' || w.mode === 'president') { const rng = newRng(w); ensureCoach(w, rng); coachDecides(w); }
     w.news = [{ season: w.season, week: 0, text: `Willkommen bei ${c.name}! Der Vorstand erwartet: ${goal}.` }];
     const extra = [...rows.children].map((r) => ({ name: r.querySelector('input').value.trim() || 'Spieler', clubId: +r.querySelector('select').value }));
     if (extra.length) {

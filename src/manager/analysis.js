@@ -37,7 +37,7 @@ export function opponentReport(world, oppId) {
   return {
     club: opp, formation: L.formation, preset: T.preset || 'Individuell', style, avg, strongest: sorted[0]?.[0], weakest: sorted[sorted.length - 1]?.[0],
     danger: q >= 2 ? danger : null, form: q >= 3 && row ? row.form.slice(-5) : null, rank: row ? computeTable(lg).indexOf(row) + 1 : null,
-    coach: opp.ai?.coach || null, tips: tips.slice(0, q >= 4 ? 4 : q >= 3 ? 3 : 2), quality: q, strength: Math.round(sOpp), mine: Math.round(sMe),
+    coach: opp.ai?.coach || null, weak: analystWeaknesses(world, xi, me), analyst: staffQ(world, 'analyst'), tips: tips.slice(0, q >= 4 ? 4 : q >= 3 ? 3 : 2), quality: q, strength: Math.round(sOpp), mine: Math.round(sMe),
   };
 }
 
@@ -58,3 +58,38 @@ export function suggestTactic(world, R) {
 }
 
 export const TACTIC_LABEL = { mentality: 'Mentalität', pressing: 'Pressing', line: 'Abwehrlinie', width: 'Breite', tempo: 'Tempo', directness: 'Direktheit', compactness: 'Kompaktheit' };
+
+// v9.0 Spielanalyst: concrete individual weak spots of the opponent's likely XI, compared with our
+// own players. A better analyst finds more and is more precise (fewer vague hints).
+const avgA = (p, ks) => ks.reduce((s, k) => s + (p.attrs?.[k] ?? 50), 0) / ks.length;
+export function analystWeaknesses(world, xi, me) {
+  const q = staffQ(world, 'analyst');
+  if (q <= 0) return [];
+  const mine = autoLineup(me, world.players, me.tactic.formation).xi.map((id) => world.players[id]).filter(Boolean);
+  const best = (ks, pool = mine) => pool.filter((p) => p.pos !== 'TW').sort((a, b) => avgA(b, ks) - avgA(a, ks))[0];
+  const out = [];
+  const fb = xi.filter((x) => ['LV', 'RV', 'IV'].includes(x.slot));
+  const slow = fb.sort((a, b) => avgA(a.p, ['tempo', 'beschleunigung']) - avgA(b.p, ['tempo', 'beschleunigung']))[0];
+  const fast = best(['tempo', 'beschleunigung']);
+  if (slow && fast && avgA(fast, ['tempo', 'beschleunigung']) - avgA(slow.p, ['tempo', 'beschleunigung']) > 6)
+    out.push({ icon: '🏃', score: avgA(fast, ['tempo']) - avgA(slow.p, ['tempo']), text: `${slow.p.lastName} (${slow.slot}) ist langsam (Tempo ${slow.p.attrs.tempo}) – ${fast.lastName} (Tempo ${fast.attrs.tempo}) in seinen Rücken schicken.` });
+  const cb = xi.filter((x) => x.slot === 'IV').sort((a, b) => avgA(a.p, ['kopfball', 'sprungkraft']) - avgA(b.p, ['kopfball', 'sprungkraft']))[0];
+  const air = best(['kopfball', 'sprungkraft']);
+  if (cb && air && avgA(air, ['kopfball', 'sprungkraft']) - avgA(cb.p, ['kopfball', 'sprungkraft']) > 5)
+    out.push({ icon: '🎯', score: avgA(air, ['kopfball']) - avgA(cb.p, ['kopfball']), text: `Kopfballschwäche bei ${cb.p.lastName} (Kopfball ${cb.p.attrs.kopfball}) – Flanken auf ${air.lastName} (${air.attrs.kopfball}).` });
+  const gk = xi.find((x) => x.slot === 'TW')?.p;
+  if (gk) {
+    const gks = [['reflexe', 'Reflexe', 'Viele Schüsse aus der Distanz und flach aufs Tor'], ['fangen', 'Fangsicherheit', 'Aufs Tor schießen und nachsetzen – er lässt Bälle prallen'], ['herauslaufen', 'Herauslaufen', 'Flanken und Steilpässe in den Strafraum'], ['abschlag', 'Abschlag', 'Hoch anlaufen, wenn er den Ball hat']];
+    const [k, l, tip] = gks.sort((a, b) => (gk.attrs[a[0]] ?? 50) - (gk.attrs[b[0]] ?? 50))[0];
+    if ((gk.attrs[k] ?? 50) < 72) out.push({ icon: '🧤', score: 75 - gk.attrs[k], text: `Torwart ${gk.lastName}: schwach im ${l} (${gk.attrs[k]}). ${tip}.` });
+  }
+  const tired = xi.filter((x) => x.p.fitness < 78).sort((a, b) => a.p.fitness - b.p.fitness)[0];
+  if (tired) out.push({ icon: '🔋', score: 80 - tired.p.fitness, text: `${tired.p.lastName} geht mit nur ${Math.round(tired.p.fitness)} % Fitness ins Spiel – Pressing über seine Seite.` });
+  const dm = xi.filter((x) => ['DM', 'ZM'].includes(x.slot)).sort((a, b) => avgA(a.p, ['tackling', 'stellungsspiel']) - avgA(b.p, ['tackling', 'stellungsspiel']))[0];
+  const drib = best(['dribbling', 'technik']);
+  if (dm && drib && avgA(drib, ['dribbling']) - avgA(dm.p, ['tackling']) > 8)
+    out.push({ icon: '🪄', score: avgA(drib, ['dribbling']) - avgA(dm.p, ['tackling']), text: `Im Zentrum verteidigt ${dm.p.lastName} schwach (Tackling ${dm.p.attrs.tackling}) – ${drib.lastName} soll ins Dribbling gehen.` });
+  const cards = xi.filter((x) => (x.p.stats?.yellow || 0) >= 4).sort((a, b) => b.p.stats.yellow - a.p.stats.yellow)[0];
+  if (cards && q >= 3) out.push({ icon: '🟨', score: cards.p.stats.yellow * 2, text: `${cards.p.lastName} hat ${cards.p.stats.yellow} Gelbe – früh ins Duell zwingen, er muss vorsichtig sein.` });
+  return out.sort((a, b) => b.score - a.score).slice(0, Math.min(5, q + 1));
+}

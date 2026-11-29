@@ -2,6 +2,7 @@ import { IS_MOBILE } from '../../core/device.js';
 import { prefetchCrowd } from '../../render/audio.js';
 // Matchday: pre-match, live 3D match with HUD (speed, cameras, subs, tactics, stats), instant sim, report.
 import { recordLive } from '../../manager/analysisHub.js';
+import { matchAnalysisHtml, bindMatchAnalysis } from '../matchAnalysis.js';
 import { taskEvent } from '../../manager/progress.js';
 import { MatchEngine } from '../../match/engine.js';
 import { endWeek } from '../turn.js';
@@ -114,6 +115,7 @@ export function matchdayScreen(app, el, params = {}) {
       <div class="kv"><span>Mannschaftsteile</span><b>${Object.entries(R.avg).map(([k, v]) => `${k} ${v}`).join(' · ')}</b></div>
       <p>Stärkster Mannschaftsteil: <b>${esc(R.strongest || '–')}</b>, schwächster: <b>${esc(R.weakest || '–')}</b>.${R.style.length ? ` Der Gegner ${esc(R.style.join(', '))}.` : ''}</p>
       ${R.danger ? `<p>⚠️ Gefährlichster Spieler: <b>${esc(R.danger.firstName)} ${esc(R.danger.lastName)}</b> (${R.danger.pos}, ${R.danger.ovr}, ${R.danger.stats.goals} Tore / ${R.danger.stats.assists} Vorlagen)</p>` : ''}
+      <h4>🧠 Schwachstellen (Spielanalyst ${'★'.repeat(R.analyst)})</h4>${R.weak.map((x) => `<p>${x.icon} ${esc(x.text)}</p>`).join('') || '<p class="muted">Dein Analyst findet keine klare Schwachstelle.</p>'}
       <h4>Empfehlungen</h4>${R.tips.map((t) => `<p>• ${esc(t)}</p>`).join('') || '<p class="muted">Keine besonderen Auffälligkeiten.</p>'}
       ${Object.keys(SG.changes).length ? `<h4>📋 Taktik-Vorschlag</h4><p class="small">${SG.why.map(esc).join(' · ')}</p><p class="small">${Object.entries(SG.changes).map(([k, v]) => `${TACTIC_LABEL[k]}: <b>${Math.round((w.clubs[w.userClubId].tactic[k] ?? 0.5) * 100)} → ${Math.round(v * 100)}</b>`).join(' · ')}</p>` : ''}
       <div class="row-actions end">${Object.keys(SG.changes).length && !isDirector(w) ? '<button class="btn" id="sg-apply">✅ Vorschlag übernehmen</button>' : ''}<button class="btn primary" onclick="this.closest('.modal-wrap').remove(); window.ufm.go('tactics')">Zur Taktik</button></div>`);
@@ -362,7 +364,7 @@ function liveMatch(app, el, params) {
       ${row('xG', +r[0].xg.toFixed(2), +r[1].xg.toFixed(2))}${row('Pässe', r[0].passes, r[1].passes)}${row('Angekommen', r[0].passesOk, r[1].passesOk)}${row('Zweikämpfe gew.', r[0].tackles, r[1].tackles)}
       ${row('Fouls', r[0].fouls, r[1].fouls)}${row('Ecken', r[0].corners, r[1].corners)}${row('Abseits', r[0].offsides, r[1].offsides)}${row('Gelb', r[0].yellow, r[1].yellow)}${row('Rot', r[0].red, r[1].red)}${row('Paraden', r[0].saves, r[1].saves)}`;
   };
-  const teamHtml = (T) => `<div class="pl-team"><h4>${esc(T.club.short)} · ${T.formation}</h4>${T.players.filter((p) => !p.offPitch).map((p) => `<div class="pl-row ${p.leaving ? 'off' : ''}" data-sel="${p.team}-${p.id}"><span class="pos">${p.role}</span><span class="nm">${esc(p.data.lastName)}${p.yellow ? ' 🟨' : ''}${p.sentOff ? ' 🟥' : ''}${p.injured ? ' 🩹' : ''}</span>${bar(p.energy * 100, 100, p.energy < 0.6 ? 'warn' : '')}<b>${p.rating.toFixed(1)}</b></div>`).join('')}</div>`;
+  const teamHtml = (T) => `<div class="pl-team"><h4>${esc(T.club.short)} · ${T.formation}</h4>${T.players.filter((p) => !p.offPitch).map((p) => `<div class="pl-row ${p.leaving ? 'off' : ''}" data-sel="${p.team}-${p.id}"><span class="pos">${p.role}</span><span class="nm">${esc(p.data.lastName)}${p.yellow ? ' 🟨' : ''}${p.sentOff ? ' 🟥' : ''}${p.injured ? ' 🩹' : ''} <span title="${engine.moodLabel(p)[1]}">${engine.moodLabel(p)[0]}</span></span>${bar(p.energy * 100, 100, p.energy < 0.6 ? 'warn' : '')}<b>${p.rating.toFixed(1)}</b></div>`).join('')}</div>`;
   const confScore = (m, min) => { const gs = (m.goals || []).filter((g) => g.min <= min); return [gs.filter((g) => g.side === 'h').length, gs.filter((g) => g.side === 'a').length]; };
   const confHtml = () => {
     const min = engine.minute(), L = userLeague(w);
@@ -377,7 +379,7 @@ function liveMatch(app, el, params) {
     const part = t.slice(Math.max(0, Math.min(me - 3, t.length - 7)), Math.max(7, Math.min(me + 4, t.length)));
     return `<h3>📻 Konferenz · ${min}'</h3><div class="conf">${rows}</div><h4>Live-Tabelle</h4><table class="tbl compact"><tbody>${part.map((r) => `<tr class="${r.id === w.userClubId ? 'me' : ''}"><td>${t.indexOf(r) + 1}</td><td>${crest(w.clubs[r.id], 16)} ${esc(w.clubs[r.id].short)}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
   };
-  let subOut = null;
+  let subOut = null, shoutP = null;
   const renderPanel = () => {
     const P = $('#panel');
     if (!panel) { P.classList.remove('open'); P.innerHTML = ''; return; }
@@ -390,7 +392,10 @@ function liveMatch(app, el, params) {
         ['dicht', '🧱 Hinten dicht machen', 'Tief und kompakt verteidigen'], ['fluegel', '↔️ Über die Flügel', 'Breit spielen, Flanken'], ['konter', '🏃 Konter!', 'Schnell und direkt nach Ballgewinn']];
       P.innerHTML = `<h3>📣 Kommandos von der Seitenlinie</h3><p class="muted">Ein Kommando wirkt etwa 10 Spielminuten, danach spielt dein Team wieder deine eingestellte Taktik.</p>
         ${sh ? `<p class="tag" style="display:block;padding:.45rem .6rem">Aktiv: <b>${esc(SH.find((x) => x[0] === sh.key)?.[1] || sh.key)}</b> · noch ca. ${Math.max(1, Math.ceil((sh.until - engine.simTime) / 60))} Min.</p>` : ''}
-        <div class="shout-grid">${SH.map(([k, l, d]) => `<button class="btn ${sh?.key === k ? 'active' : ''}" data-shout="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`;
+        <div class="shout-grid">${SH.map(([k, l, d]) => `<button class="btn ${sh?.key === k ? 'active' : ''}" data-shout="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+        <h3 style="margin-top:.8rem">🗣️ Einzelanweisung</h3><p class="muted">Spieler antippen, dann Anweisung geben. Emotionen: 🤩 euphorisch · 😀 selbstbewusst · 😐 normal · 😟 verunsichert · 😡 frustriert</p>
+        <div class="pl-team">${U.players.filter((p) => !p.offPitch && !p.sentOff).map((p) => { const [ic, lb] = engine.moodLabel(p); return `<button class="pl-row ${shoutP === p.id ? 'sel' : ''}" data-sp="${p.id}"><span class="pos">${p.role}</span><span class="nm">${esc(p.data.lastName)}${p.yellow ? ' 🟨' : ''}${p.order ? ' 📌' : ''}</span><span title="${lb}">${ic} <small class="muted">${lb}</small></span></button>`; }).join('')}</div>
+        ${shoutP ? `<div class="shout-grid">${[['lob', '👏 Loben', 'Stärkt das Selbstvertrauen'], ['wach', '☝️ Wachrütteln', 'Mehr Einsatz – kann auch nach hinten losgehen'], ['ruhe', '🧘 Beruhigen', 'Weniger Fouls, Frust abbauen'], ['schuss', '🎯 Mehr Abschluss!', 'Öfter selbst schießen'], ['ab', '🤝 Spiel ab!', 'Weniger Egoismus']].map(([k, l, d]) => `<button class="btn" data-ps="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>` : ''}`;
     }
     else if (panel === 'lineups') P.innerHTML = `<h3>Aufstellungen</h3><div class="pl-grid">${teamHtml(T0)}${teamHtml(T1)}</div><p class="muted">Tippe einen Spieler an, um ihm mit der Spielerkamera zu folgen.</p>`;
     else if (panel === 'cam') P.innerHTML = `<h3>Kamera</h3>
@@ -431,6 +436,8 @@ function liveMatch(app, el, params) {
     }));
     P.querySelectorAll('[data-stab]').forEach((b) => b.addEventListener('click', () => { statTab = b.dataset.stab; renderPanel(); }));
     P.querySelectorAll('[data-shout]').forEach((b) => b.addEventListener('click', () => { const label = b.querySelector('b')?.textContent || b.dataset.shout; if (engine.shout(userTeam, b.dataset.shout)) { cmd('📣', `Kommando: ${label}`, 'Die Mannschaft setzt es ab sofort um · ca. 10 Minuten'); view?.stadium?.excite?.(0.6); } else cmd('⛔', 'Kommando nicht möglich', 'Bitte gleich noch einmal versuchen', 'err'); renderPanel(); }));
+    P.querySelectorAll('[data-sp]').forEach((b) => b.addEventListener('click', () => { shoutP = +b.dataset.sp; renderPanel(); }));
+    P.querySelectorAll('[data-ps]').forEach((b) => b.addEventListener('click', () => { const r = engine.playerShout(userTeam, shoutP, b.dataset.ps); if (r) cmd(engine.moodLabel(r.p)[0], `${r.p.data.lastName}: ${b.querySelector('b').textContent}`, `${r.p.data.lastName} ${r.msg}`); shoutP = null; renderPanel(); }));
     P.querySelectorAll('[data-out]').forEach((b) => b.addEventListener('click', () => { subOut = +b.dataset.out; renderPanel(); }));
     P.querySelectorAll('[data-in]').forEach((b) => b.addEventListener('click', () => {
       const outP = engine.teams[userTeam].players.find((p) => p.id === subOut), inP = w.players[+b.dataset.in];
@@ -471,6 +478,8 @@ function liveMatch(app, el, params) {
       const ctx = { half: true, lead: U.score - Op.score, diff: teamStrength(U.club, w.players) - teamStrength(Op.club, w.players), form: 0, rep: w.career?.rep ?? 50 };
       talkModal(w, ctx, xi, true, (res) => {
         htTalk = true;
+        const MD = { top: 0.3, gut: 0.15, neutral: 0, schlecht: -0.25 }; // v9.0: reactions change the players' emotions
+        for (const x of res.per) { const sp = U.players.find((q) => q.id === x.id); if (sp) sp.mood = Math.max(-1, Math.min(1, (sp.mood || 0) + (MD[x.r] || 0))); }
         const prev = U.focus || { calm: 1, work: 1, foul: 1 };
         engine.setFocus(userTeam, { calm: (prev.calm + res.focus.calm * 2) / 3, work: (prev.work + res.focus.work * 2) / 3, fam: ((prev.fam || 0) + (res.focus.fam || 0) * 2) / 3, foul: res.focus.foul });
         cmd(res.reaction.icon, `Halbzeitansprache: ${TALKS[res.key].name}`, `Die Mannschaft ist ${res.reaction.label}`);
@@ -554,8 +563,10 @@ function liveMatch(app, el, params) {
       <div class="card big-result"><div class="ov-score">${crest(H, 56)}<b>${r.hg} : ${r.ag}</b>${crest(A, 56)}</div>
         <div class="goals-list">${goals.map((g) => `<p class="${g.team === 0 ? 'l' : 'r'}">${g.minuteText} ⚽ ${esc(g.text.replace(/^TOR für [^!]+! /, ''))}</p>`).join('') || '<p class="muted">Keine Tore.</p>'}</div></div>
       <div class="card">${statsHtml()}</div>
+      ${matchAnalysisHtml(engine, userTeam)}
       <div class="grid-2"><div class="card"><h3>${esc(H.short)} – Noten</h3>${ratings(T0)}</div><div class="card"><h3>${esc(A.short)} – Noten</h3>${ratings(T1)}</div></div>
       <div class="row-actions center">${userTeam >= 0 && !friendly ? '<button class="btn lg ghost" id="postpress">🎤 Pressekonferenz</button>' : ''}<button class="btn primary lg" id="cont">Weiter</button></div></div>`;
+    bindMatchAnalysis(el);
     el.querySelector('#postpress')?.addEventListener('click', (ev) => {
       const me = engine.teams[userTeam], op = engine.teams[1 - userTeam];
       const rated = me.players.filter((p) => p.minuteIn != null).sort((a, b) => b.rating - a.rating);
@@ -630,7 +641,8 @@ function talkModal(w, ctx, xi, half, done) {
     const per = { top: 0, gut: 0, neutral: 0, schlecht: 0 }; res.per.forEach((x) => per[x.r]++);
     m.el.querySelector('.talk-grid').remove();
     m.el.querySelector('#talk-res').innerHTML = `<div class="talk-res"><b>${res.reaction.icon} Die Mannschaft ist ${esc(res.reaction.label)}</b><p>${esc(reactionText(res))}</p>
-      <p class="small muted">🤩 ${per.top} · 💪 ${per.gut} · 😐 ${per.neutral} · 😟 ${per.schlecht}</p><button class="btn primary" id="talk-ok">Weiter</button></div>`;
+      <p class="small muted">🤩 ${per.top} · 💪 ${per.gut} · 😐 ${per.neutral} · 😟 ${per.schlecht}</p>
+      ${(() => { const nm = (r) => res.per.filter((x) => x.r === r).map((x) => xi.find((q) => q.id === x.id)?.lastName).filter(Boolean); const t = nm('top'), b = nm('schlecht'); return (t.length ? `<p class="small">🤩 Voll dabei: <b>${t.map(esc).join(', ')}</b></p>` : '') + (b.length ? `<p class="small">😟 Fühlt sich nicht abgeholt: <b>${b.map(esc).join(', ')}</b>${half ? ' – Einzelgespräch per Einzelanweisung „Loben“ möglich' : ''}</p>` : ''); })()}<button class="btn primary" id="talk-ok">Weiter</button></div>`;
     m.el.querySelector('#talk-ok').onclick = () => { m.close(); done(res); };
   }));
 }

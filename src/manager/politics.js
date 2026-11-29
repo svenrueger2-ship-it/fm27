@@ -4,6 +4,7 @@
 import { clamp } from '../core/rng.js';
 import { news } from './transfers.js';
 import { moodChange, ensureMood } from './events.js';
+import { weeklyAssembly, isPresident, presidentElection } from './assembly.js';
 
 const FIRST = ['Hans-Joachim', 'Bernd', 'Karl-Heinz', 'Ulrike', 'Matthias', 'Petra', 'Reinhard', 'Claudia', 'Axel', 'Sabine', 'Herbert', 'Andrea', 'Wolfgang', 'Jutta', 'Rüdiger', 'Martina', 'Dieter', 'Christiane'];
 const LAST = ['Reuter', 'Hoffmann', 'Brandt', 'Kessler', 'Lorenz', 'Seidel', 'Hartwig', 'Vogel', 'Krämer', 'Schulte', 'Engel', 'Franke', 'Busch', 'Albrecht', 'Wendt', 'Haas', 'Böhm', 'Lindner'];
@@ -48,6 +49,13 @@ export function weeklyPolitics(world, rng) {
     const d = (run > 0 ? 0.6 : run < 0 ? -0.8 : 0) + (f === 'fans' ? (M.fans - 55) / 80 : f === 'wirtschaft' ? (club.budget > 0 ? 0.2 : -0.6) : f === 'sport' ? run * 0.2 : (M.board - 55) / 100);
     c.trust = clamp(Math.round((c.trust + d) * 10) / 10, 0, 100);
   }
+  weeklyAssembly(world, rng); // v9.0
+  if (isPresident(world) && world.season >= P.nextElection && !P.candidates && world.week >= 22) {
+    const styles = Object.keys(STYLES).filter((s) => s !== P.president.style);
+    P.candidates = [{ name: world.manager?.name || 'Du', style: P.president.style, incumbent: true, user: true }, { name: person(rng), style: pick(rng, styles) }];
+    news(world, `🗳️ Wahlkampf: Du trittst zur Wiederwahl als Präsident an – Herausforderer ist ${P.candidates[1].name} (${STYLES[P.candidates[1].style].name}). Zustimmung der Mitglieder: ${Math.round(P.approval ?? 50)} %.`);
+    return;
+  }
   // election campaign in the last weeks of an election season
   if (world.season >= P.nextElection && !P.candidates && world.week >= 22) {
     const styles = Object.keys(STYLES).filter((s) => s !== P.president.style);
@@ -62,9 +70,12 @@ export function endorse(world, idx) { const P = ensurePolitics(world); if (!P.ca
 /** at the end of the season: election if due */
 export function seasonPolitics(world, rng) {
   const P = ensurePolitics(world, rng); if (!P.candidates) return null;
+  if (isPresident(world)) { const r = presidentElection(world, rng); return { win: { name: r.won ? world.manager?.name : r.rival }, winPct: r.pct, user: true, won: r.won }; }
   const M = ensureMood(world);
   let pInc = 0.5 + (M.board - 50) / 120 + (M.fans - 50) / 160;
   if (P.endorse === 0) pInc += 0.12; else if (P.endorse === 1) pInc -= 0.12;
+  if (P.presidentWeak) { pInc -= 0.15; P.presidentWeak = false; }
+  pInc += ((P.approval ?? 50) - 50) / 150;
   const incWins = rng.chance(clamp(pInc, 0.12, 0.88));
   const win = P.candidates[incWins ? 0 : 1], lose = P.candidates[incWins ? 1 : 0];
   const pct = Math.round(clamp(50 + (incWins ? 1 : -1) * (Math.abs(pInc - 0.5) * 60 + rng.range(1, 9)), 38, 79));

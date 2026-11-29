@@ -22,7 +22,7 @@ import { statMatch, checkAchievements, seasonChallenge } from './achievements.js
 import { weeklyKabine, seasonKabine } from './kabine.js';
 import { mediaAfterMatch, weeklyMedia, seasonRecords, addTitleToLegends } from './media.js';
 import { weeklyBiz, seasonBiz, applyLicence } from './clubbiz.js';
-import { weeklyCareer, careerSeasonEnd } from './career.js';
+import { weeklyCareer, careerSeasonEnd, sackUser } from './career.js';
 import { intlBreak, ensureIntl } from './nationals.js';
 import { startTourney, simToEnd } from './tourney.js';
 import { weeklyNet } from './scoutnet.js';
@@ -368,6 +368,7 @@ export function endSeason(world, rng) {
     const uc = world.clubs[world.userClubId];
     recordKit(world, uc);
     const el = seasonPolitics(world, rng); if (el) summary.election = { name: el.win.name, pct: el.winPct };
+    if (el?.user && !el.won) sackUser(world, rng, `🗳️ Abgewählt! Die Mitglieder von ${world.clubs[world.userClubId].name} haben einen neuen Präsidenten gewählt. Du musst dir einen neuen Verein suchen.`); // v9.0 president mode
     uc.wageBudget = Math.round(uc.wageBudget * styleOf(world).wage);
     uc.merchMult = 1;
   }
@@ -419,7 +420,7 @@ export function endSeason(world, rng) {
     for (const id of [...club.squad]) {
       const p = world.players[id];
       developPlayer(p, rng);
-      if (p.stats.apps || !(p.career || []).length) (p.career ||= []).push({ season: world.season, club: club.short, clubId: club.id, apps: p.stats.apps, goals: p.stats.goals, assists: p.stats.assists, ovr: p.ovr });
+      if (p.stats.apps || !(p.career || []).length) (p.career ||= []).push({ season: world.season, club: club.short, clubId: club.id, apps: p.stats.apps, goals: p.stats.goals, assists: p.stats.assists, ovr: p.ovr, rating: p.stats.rating ? Math.round(p.stats.rating * 100) / 100 : undefined });
       p.stats = { apps: 0, goals: 0, assists: 0, yellow: 0, red: 0, rating: 0 };
       p.yellow = 0; p.suspension = 0;
       if (p.age >= 34 && rng.chance((p.age - 33) * 0.3)) {

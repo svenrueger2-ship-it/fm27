@@ -92,7 +92,7 @@ export function financeScreen(app, el) {
         <div class="card"><h3>🧾 Buchungen</h3><div class="ledger">${F.ledger.slice(0, 25).flatMap((e) => e.rows.map((r) => `<div><span><small>S${e.season} W${e.week}</small> ${esc(r.label)}</span><b class="${r.amount >= 0 ? 'pos-amt' : 'neg-amt'}">${r.amount >= 0 ? '+' : ''}${money(r.amount)}</b></div>`)).join('') || '<p class="muted">Noch keine Buchungen.</p>'}</div></div>
       </div></div>`;
     el.querySelector('#shop')?.addEventListener('click', () => { const r = upgradeShop(w); toast(r.msg); draw(); });
-    el.querySelector('#inv-yes')?.addEventListener('click', async () => { if (await confirmDialog('Investor wirklich einsteigen lassen? Das lässt sich nicht rückgängig machen.', 'Ja, annehmen')) { toast(answerInvestor(w, true)); draw(); } });
+    el.querySelector('#inv-yes')?.addEventListener('click', async () => { if (await confirmDialog('Investor wirklich einsteigen lassen? Das lässt sich nicht rückgängig machen.', 'Ja, annehmen')) { toast(answerInvestor(w, true, newRng(w)), 4200); draw(); } });
     el.querySelector('#inv-no')?.addEventListener('click', () => { toast(answerInvestor(w, false)); draw(); });
     el.querySelectorAll('[data-up]').forEach((b) => (b.onclick = async () => {
       const k = b.dataset.up;
@@ -117,6 +117,7 @@ export function financeScreen(app, el) {
     }));
     const pr = el.querySelector('#price');
     pr.oninput = () => {
+      const fz = club.ticketFreeze; if (fz && w.season <= fz.season && +pr.value > fz.price) { pr.value = fz.price; toast(`🎟️ Mitgliederbeschluss: Ticketpreise bis ${fz.season + 1} eingefroren (max. ${fz.price} €)`); }
       F.ticketPrice = +pr.value; el.querySelector('#tp').textContent = pr.value + ' €';
       const a = attendance(club, L, rank); el.querySelector('#att').textContent = `Erwartete Zuschauer: ${a.toLocaleString('de-DE')} · Einnahmen/Heimspiel ca. ${money(a * F.ticketPrice)}`;
     };

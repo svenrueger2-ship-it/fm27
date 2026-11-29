@@ -19,7 +19,7 @@ export const AREAS = [
   ['offers', 'Angebote', '📨', 'Transferangebote für eigene Spieler bewerten'],
   ['press', 'Presse', '🎤', 'Pressekonferenzen übernehmen'],
 ];
-export const ROLES = { assistant: 'Co-Trainer', physio: 'Physiotherapeut', youth: 'Jugendtrainer', scout: 'Chefscout' };
+export const ROLES = { assistant: 'Co-Trainer', physio: 'Physiotherapeut', youth: 'Jugendtrainer', scout: 'Chefscout', analyst: 'Spielanalyst' };
 const FIRST = ['Lars', 'Mats', 'Felix', 'Jonas', 'Tim', 'Ole', 'Paul', 'Erik', 'Hannes', 'Kai', 'Nils', 'Moritz', 'Jan', 'Rafael', 'Diego', 'Simon'];
 const LAST = ['Becker', 'Wolf', 'Schreiber', 'Krause', 'Hofmann', 'Brandt', 'Peters', 'Graf', 'Engel', 'Seidel', 'Vogel', 'Roth', 'Kuhn', 'Pohl', 'Arnold', 'Busch'];
 
@@ -28,7 +28,10 @@ function makeStaff(rng, role, q, f = 1) {
 }
 
 export function ensureStaff(world, rng) {
-  if (world.staff) return world.staff;
+  if (world.staff) { // v9.0: fill roles added later (Spielanalyst) with a basic employee
+    for (const r of Object.keys(ROLES)) if (!world.staff.members[r]) world.staff.members[r] = makeStaff(rng, r, 1, world.clubs[world.userClubId]?.women ? 0.25 : 1);
+    return world.staff;
+  }
   const club = world.clubs[world.userClubId];
   const q = clamp(Math.round((club.rep - 30) / 18), 1, 4);
   world.staff = {

@@ -33,8 +33,10 @@ export class SimPlayer {
     this.yellow = 0; this.sentOff = false; this.injured = false; this.leaving = false; this.offPitch = false;
     this.minutesOn = 0; this.minuteIn = 0;
     this.rating = 6.5;
-    this.stats = { passes: 0, passesOk: 0, shots: 0, goals: 0, tackles: 0, saves: 0 };
+    this.stats = { passes: 0, passesOk: 0, shots: 0, goals: 0, tackles: 0, saves: 0, duels: 0, duelsWon: 0 };
     this.celebrate = 0; this.frustrate = 0;
+    // v9.0 emotions: -1 (frustrated/nervous) .. +1 (euphoric). Starts from the player's morale.
+    this.mood = clamp(((data.morale ?? 60) - 60) / 100, -0.4, 0.4); this.order = null;
   }
 
   get speed() { return Math.hypot(this.vel.x, this.vel.z); }

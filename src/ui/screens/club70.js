@@ -5,6 +5,8 @@ import { trophies, legendsOf, kitGallery, retireNumber, canRetire } from '../../
 import { createMuseum } from '../../render/museum3d.js';
 import { ensureFans, currentDemand, answerDemand, COLLECTIONS, chooseCollection, seasonTicketQuote, sellSeasonTickets, PROTESTS } from '../../manager/fans.js';
 import { ensurePolitics, STYLES, FACTIONS, REQUESTS, endorse, requestVote } from '../../manager/politics.js';
+import { ensureAgm, MOTIONS, setStance, holdAgm, agmPending, AGM_WEEK, rule50, isPresident, syncPresident, setPhilosophy } from '../../manager/assembly.js';
+import { ensureBiz } from '../../manager/clubbiz.js';
 import { ensurePitch, pitchLabel, PITCH_UPGRADES, KEEPER_COST, buyPitch, conditions, WEATHER_NAME } from '../../manager/weather.js';
 import { ensureRefs, refFor, REF_STYLE } from '../../manager/referees.js';
 import { ensureYouthLeague, youthTable } from '../../manager/youthLeague.js';
@@ -82,13 +84,31 @@ export function fansScreen(app, el) {
 export function politicsScreen(app, el) {
   const w = app.world, club = w.clubs[w.userClubId];
   const draw = () => {
-    const P = ensurePolitics(w, newRng(w)), S = STYLES[P.president.style], M = ensureMood(w);
+    const P = ensurePolitics(w, newRng(w)), M = ensureMood(w), A = ensureAgm(w), B = ensureBiz(w, club), R50 = rule50(w, club), pres = isPresident(w);
+    if (pres) syncPresident(w);
+    const S = STYLES[P.president.style];
+    const ST = { 1: '👍 Dafür', 0: '😐 Neutral', [-1]: '👎 Dagegen' };
+    const agmCard = `<div class="card"><h3>🏛️ Mitgliederversammlung</h3>
+      <div class="kv"><span>Zustimmung der Mitglieder</span><b class="${P.approval < 40 ? 'bad' : P.approval > 60 ? 'good' : ''}">${Math.round(P.approval)} %</b></div>
+      ${agmPending(w) ? `<p class="small">Am ${AGM_WEEK}. Spieltag stimmen die Mitglieder ab. Beziehe Position – je mehr Rückhalt du hast, desto mehr Mitglieder folgen dir. Liegst du daneben, kostet das Zustimmung.</p>
+        ${A.motions.map((k) => `<div class="agm-m"><span>${MOTIONS[k].icon} ${esc(MOTIONS[k].text)}</span><div class="tabs small">${[1, 0, -1].map((v) => `<button data-st="${k}:${v}" class="${(A.stance[k] || 0) === v ? 'active' : ''}">${ST[v]}</button>`).join('')}</div></div>`).join('')}
+        <div class="row-actions end"><button class="btn primary sm" id="agm-go">Versammlung jetzt abhalten</button></div>`
+      : A.result ? `<p class="small muted">Saison ${sl(A.result.season)} · ${A.result.turnout.toLocaleString('de-DE')} Mitglieder anwesend</p><div class="kv"><span>Entlastung ${pres ? '(du)' : 'des Vorstands'}</span><b class="${A.result.ent < 50 ? 'bad' : 'good'}">${A.result.ent} % Ja</b></div>
+        ${A.result.votes.map((v) => `<div class="kv"><span>${MOTIONS[v.k].icon} ${esc(MOTIONS[v.k].text)}${v.st ? ` <small class="muted">(du: ${ST[v.st]})</small>` : ''}</span><b class="${v.passed ? 'good' : 'bad'}">${v.yes} % · ${v.passed ? 'angenommen' : 'abgelehnt'}</b></div>`).join('')}`
+      : `<p class="muted small">Die nächste Versammlung wird zwei Wochen vor dem ${AGM_WEEK}. Spieltag angekündigt.</p>`}</div>`;
+    const invCard = `<div class="card"><h3>🏦 Eigentümer & 50+1</h3><div class="kv"><span>50+1</span><b>${esc(R50.label)}</b></div>
+      <div class="kv"><span>Profiabteilung</span><b>${B.ausgliederung ? '🏢 ausgegliedert (KGaA)' : 'e. V.'}</b></div>
+      <div class="kv"><span>Satzung</span><b>${B.no50 ? '🛡️ Anteilsverkauf verboten' : B.investorOpen ? '🏦 Investorengespräche erlaubt' : 'Standard'}</b></div>
+      ${B.owner ? `<div class="kv"><span>Investor</span><b>${esc(B.owner.name)} · ${B.owner.share} %</b></div><div class="kv"><span>Bedingung</span><b>${esc(B.owner.demand)} ${(B.owner.record || []).join('')}</b></div>${B.owner.strikes ? `<p class="small bad">⚠️ Ziel zuletzt verfehlt – beim zweiten Mal in Folge fordert der Investor eine Ausgleichszahlung.</p>` : ''}` : '<p class="small muted">Kein Investor beteiligt.</p>'}
+      ${B.investorOffer ? `<p class="small">📨 Offenes Angebot von <b>${esc(B.investorOffer.name)}</b> – Entscheidung unter „Finanzen“.${R50.applies ? ' Unter 50+1 stimmen danach die Mitglieder ab.' : ''}</p>` : ''}</div>`;
+    const philCard = pres ? `<div class="card"><h3>🧭 Deine Vereinsphilosophie</h3><p class="small muted">Als Präsident gibst du die Richtung vor – sie wirkt auf Investoren, Gehaltsbudget und Fans. Einmal pro Saison änderbar.</p><div class="pol-req">${Object.entries(STYLES).map(([k, s]) => `<button class="btn ${P.president.style === k ? 'primary' : 'ghost'}" data-phil="${k}" ${P.philSeason === w.season && P.president.style !== k ? 'disabled' : ''}><b>${s.icon} ${esc(s.name)}</b><small>${esc(s.desc)}</small></button>`).join('')}</div>
+      ${w.coach ? `<div class="kv"><span>Dein Cheftrainer</span><b>${esc(w.coach.name)} ${'★'.repeat(w.coach.quality)} <button class="btn sm" onclick="window.ufm.go('tactics')">Trainer verwalten</button></b></div>` : ''}</div>` : '';
     const half = `${w.season}-${w.week < 17 ? 1 : 2}`;
     el.innerHTML = `<div class="page"><div class="page-head"><h2>🏛️ Vereinspolitik</h2><span class="muted">Nächste Präsidentschaftswahl: Sommer ${P.nextElection + 1}</span></div>
       <div class="grid-2">
-        <div class="card"><h3>👔 Präsident</h3><div class="pol-pres"><span>${S.icon}</span><div><b>${esc(P.president.name)}</b><small>${esc(S.name)} · im Amt seit ${sl(P.president.since)}</small><p class="small muted">${esc(S.desc)}</p></div></div>
+        <div class="card"><h3>👔 Präsident${pres ? ' – das bist du' : ''}</h3><div class="pol-pres"><span>${S.icon}</span><div><b>${esc(P.president.name)}</b><small>${esc(S.name)} · im Amt seit ${sl(P.president.since)}</small><p class="small muted">${esc(S.desc)}</p></div></div>
           <div class="kv"><span>Vertrauen in dich</span><b>${M.board}/100</b></div><div class="kv"><span>50+1</span><b>${P.president.style === 'invest' ? '⚠️ wackelt' : club.biz?.investor ? 'Investor eingestiegen' : '✅ geschützt'}</b></div></div>
-        <div class="card"><h3>🗳️ Wahl</h3>${P.candidates ? `<p>Im Sommer wählen die Mitglieder. Deine Unterstützung kann den Ausschlag geben – setzt du auf den Verlierer, kostet das Vertrauen.</p>${P.candidates.map((c, i) => `<div class="pol-cand ${P.endorse === i ? 'on' : ''}"><span>${STYLES[c.style].icon}</span><div><b>${esc(c.name)}</b>${c.incumbent ? ' <small class="tag">Amtsinhaber</small>' : ''}<small class="muted">${esc(STYLES[c.style].name)} – ${esc(STYLES[c.style].desc)}</small></div><button class="btn sm ${P.endorse === i ? 'primary' : ''}" data-end="${i}">${P.endorse === i ? '✓ Unterstützt' : 'Unterstützen'}</button></div>`).join('')}<button class="btn sm ghost" data-end="-1">Neutral bleiben</button>`
+        <div class="card"><h3>🗳️ Wahl</h3>${pres && P.candidates ? `<p>Du trittst zur Wiederwahl an. Gegenkandidat: <b>${esc(P.candidates[1].name)}</b> (${esc(STYLES[P.candidates[1].style].name)}). Entscheidend ist die Zustimmung der Mitglieder (${Math.round(P.approval)} %) und die Fanstimmung.</p>` : pres ? `<p class="muted">Nächste Wahl: Sommer ${P.nextElection + 1}. Verweigern dir die Mitglieder die Entlastung, wird vorgezogen gewählt.</p>` : P.candidates ? `<p>Im Sommer wählen die Mitglieder. Deine Unterstützung kann den Ausschlag geben – setzt du auf den Verlierer, kostet das Vertrauen.</p>${P.candidates.map((c, i) => `<div class="pol-cand ${P.endorse === i ? 'on' : ''}"><span>${STYLES[c.style].icon}</span><div><b>${esc(c.name)}</b>${c.incumbent ? ' <small class="tag">Amtsinhaber</small>' : ''}<small class="muted">${esc(STYLES[c.style].name)} – ${esc(STYLES[c.style].desc)}</small></div><button class="btn sm ${P.endorse === i ? 'primary' : ''}" data-end="${i}">${P.endorse === i ? '✓ Unterstützt' : 'Unterstützen'}</button></div>`).join('')}<button class="btn sm ghost" data-end="-1">Neutral bleiben</button>`
           : `<p class="muted">Der Wahlkampf beginnt in der Rückrunde der Wahlsaison (${sl(P.nextElection)}).</p>`}</div>
       </div>
       <div class="grid-2">
@@ -96,8 +116,12 @@ export function politicsScreen(app, el) {
         <div class="card"><h3>📝 Antrag an den Aufsichtsrat</h3>${P.requestHalf === half ? '<p class="muted">In dieser Saisonhälfte hast du schon einen Antrag gestellt.</p>' : '<p class="small muted">Einmal pro Saisonhälfte. Mindestens 3 von 5 Stimmen nötig – eine Ablehnung kostet etwas Vertrauen.</p>'}
           <div class="pol-req">${Object.entries(REQUESTS).map(([k, r]) => `<button class="btn ghost" data-req="${k}" ${P.requestHalf === half ? 'disabled' : ''}><b>${r.icon} ${esc(r.name)}</b><small>${esc(r.desc)}</small></button>`).join('')}</div></div>
       </div>
+      <div class="grid-2">${agmCard}${invCard}</div>${philCard}
       <div class="card"><h3>📜 Protokoll</h3>${P.log.slice(0, 10).map((x) => `<p class="small"><span class="muted">${sl(x.season)} W${x.week + 1}</span> ${esc(x.text)}</p>`).join('') || '<p class="muted">Noch keine Sitzungen.</p>'}</div></div>`;
     el.querySelectorAll('[data-end]').forEach((b) => (b.onclick = () => { const i = +b.dataset.end; if (i < 0) { P.endorse = null; toast('Du bleibst neutral'); } else toast(endorse(w, i).msg); draw(); }));
+    el.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { const [k, v] = b.dataset.st.split(':'); setStance(w, k, +v); draw(); }));
+    el.querySelector('#agm-go')?.addEventListener('click', () => { const r = holdAgm(w, newRng(w)); toast(`Entlastung: ${r.ent} % Ja`); app.autosave?.(); draw(); });
+    el.querySelectorAll('[data-phil]').forEach((b) => (b.onclick = () => { const r = setPhilosophy(w, b.dataset.phil); toast(r.msg || 'Nicht möglich'); draw(); }));
     el.querySelectorAll('[data-req]').forEach((b) => (b.onclick = () => { const r = requestVote(w, b.dataset.req, newRng(w)); toast(r.granted ? '✅ Antrag angenommen' : r.ok ? '❌ Antrag abgelehnt' : r.msg); draw(); }));
   };
   draw();

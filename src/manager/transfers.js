@@ -494,6 +494,9 @@ export function searchMarket(world, f = {}) {
     if (f.name && !(`${p.firstName} ${p.lastName}`.toLowerCase().includes(f.name.toLowerCase()))) continue;
     out.push({ p, est, price });
   }
+  if (f.sort === 'data' || f.sort === 'moneyball') for (const r of out) { r.ds = dataScore(r.p); r.dpm = r.ds / Math.max(0.25, (r.p.clubId ? r.price : 0) / 1e6 + 0.25 + r.p.wage * 2 / 1e6); }
+  if (f.sort === 'data') return out.filter((r) => r.ds > 0).sort((a, b) => b.ds - a.ds).slice(0, 120);
+  if (f.sort === 'moneyball') return out.filter((r) => r.ds > 0).sort((a, b) => b.dpm - a.dpm).slice(0, 120);
   out.sort((a, b) => (f.sort === 'pot' ? b.est.potHi - a.est.potHi : f.sort === 'price' ? a.price - b.price : f.sort === 'age' ? a.p.age - b.p.age : b.est.ovr - a.est.ovr));
   return out.slice(0, 120);
 }
@@ -514,4 +517,18 @@ export function weeklyPitches(world, rng) {
   const agent = rng.pick(AGENT_NAMES), discount = rng.pick([0.08, 0.1, 0.12, 0.15]);
   T.pitches.push({ id: (T.nextId = (T.nextId || 1) + 1), playerId: p.id, agent, discount, week: world.week });
   news(world, `📞 Berater-Angebot: ${agent} bietet dir ${p.firstName} ${p.lastName} (${p.pos}, ${p.age}) an – ${Math.round(discount * 100)} % unter der üblichen Ablöse, nur diese Woche.`);
+}
+
+// v9.0 Moneyball / Daten-Scouting: performance from match data instead of reputation.
+// Needs at least 4 appearances; weights average grade plus goal involvement per game by position.
+const ATT = new Set(['ST', 'LA', 'RA', 'OM']), MID = new Set(['ZM', 'LM', 'RM', 'DM']);
+export function dataStats(p) {
+  if (p.stats?.apps >= 4) return { ...p.stats, src: 'Saison' };
+  const L = p.career?.[p.career.length - 1];
+  return L && L.apps >= 8 ? { apps: L.apps, goals: L.goals, assists: L.assists, rating: L.rating || 6.5, src: 'Vorsaison' } : null;
+}
+export function dataScore(p) {
+  const S = dataStats(p); if (!S) return 0;
+  const inv = (S.goals + S.assists * 0.75) / S.apps, w = ATT.has(p.pos) ? 26 : MID.has(p.pos) ? 18 : 8;
+  return Math.max(0, Math.round(((S.rating || 6.5) - 5.8) * 40 + inv * w * 2 + Math.min(S.apps, 30) * 0.5));
 }

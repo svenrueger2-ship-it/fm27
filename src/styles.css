@@ -1577,3 +1577,10 @@ body.modal-open .rail:not(.pinned) { width: 84px; box-shadow: none; }
 .dd-row { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-bottom: 1px solid rgba(255,255,255,.05); }
 .dd-row > span { flex: 1; }
 .dd-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border: 1px solid rgba(255,90,90,.5); background: linear-gradient(100deg, rgba(255,70,70,.16), rgba(255,180,60,.08)); }
+/* v9.0 Match-Analyse */
+.ma-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.4rem;margin:.5rem 0}
+.ma-kpi{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border-radius:10px;padding:.4rem .6rem}
+.ma-kpi span{font-size:.75rem;opacity:.7;text-align:center;flex:1}
+.ma-kpi b{font-variant-numeric:tabular-nums}
+.agm-m{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem;padding:.35rem 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.agm-m>span{flex:1 1 220px;font-size:.88rem}

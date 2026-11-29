@@ -21,6 +21,7 @@ const DEMANDS = [
 const PROTESTS = {
   banner: { name: 'Spruchbänder', text: (c) => `Protest in der Kurve: Spruchbänder gegen die Vereinsführung von ${c.short}.` },
   silence: { name: 'Stimmungsboykott', text: (c) => `Stimmungsboykott: Die ersten 12 Minuten bleibt die Kurve von ${c.short} still.` },
+  tennis: { name: 'Tennisball-Protest', text: (c) => `Tennisbälle und Schokotaler gegen den Investor – das Heimspiel von ${c.short} wird unterbrochen.` },
   boycott: { name: 'Boykott', text: (c) => `Boykott-Aufruf: Viele Dauerkarteninhaber von ${c.short} bleiben dem nächsten Heimspiel fern.` },
 };
 export const COLLECTIONS = [
@@ -46,7 +47,7 @@ export function weeklyFans(world, rng) {
   F.ultras += (run > 0 ? 0.6 : run < 0 ? -0.9 : 0) + (M.fans - 60) / 150 + (60 - F.ultras) * 0.03;
   const fair = 20 + club.rep * 0.7;
   if (club.finance && club.finance.ticketPrice > fair * 1.15) F.ultras -= 0.8;
-  if (club.biz?.investor) F.ultras -= 0.5;
+  if (club.biz?.owner) F.ultras -= 0.5;
   F.ultras = clamp(F.ultras, 0, 100);
   // fan clubs grow with success
   const cap = Math.round((club.rep - 25) * (club.women ? 1.2 : 13));

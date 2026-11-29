@@ -31,6 +31,7 @@ export function weeklyCareer(world, rng) {
   const C = ensureCareer(world);
   const club = world.clubs[world.userClubId], M = ensureMood(world);
   if (world.week < 6 || C.pendingSack) return;
+  if (world.mode === 'president') { if (world.week >= 18 && world.week % 6 === 0 && rng.chance(clamp((C.rep - 55) / 80, 0, 0.35))) makeOffers(world, rng, 1, 'Winter'); return; } // v9.0: only the members can vote a president out
   if (M.board <= 22 && !C.ultimatum) {
     C.ultimatum = true;
     const L = leagueOf(world, club), rank = computeTable(L).findIndex((r) => r.id === club.id) + 1;
@@ -57,11 +58,11 @@ export function makeOffers(world, rng, n, why) {
   C.offers = C.offers.slice(-5);
 }
 
-export function sackUser(world, rng) {
+export function sackUser(world, rng, why = null) {
   const C = ensureCareer(world), club = world.clubs[world.userClubId];
   C.sacked++; C.rep = clamp(C.rep - 8, 10, 100); C.ultimatum = false;
   C.pendingSack = { clubId: club.id, season: world.season, week: world.week };
-  world.news.unshift({ season: world.season, week: world.week, text: `🚪 Entlassen! ${club.name} trennt sich von dir. Du musst dir einen neuen Verein suchen.` });
+  world.news.unshift({ season: world.season, week: world.week, text: why || `🚪 Entlassen! ${club.name} trennt sich von dir. Du musst dir einen neuen Verein suchen.` });
   // offers from smaller clubs – there is always at least one way back
   C.offers = [];
   const cands = candidates(world, Math.max(25, C.rep - 35), C.rep + 2).sort(() => rng.next() - 0.5).slice(0, 4);

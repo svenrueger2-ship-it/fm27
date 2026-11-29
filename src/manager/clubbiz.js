@@ -5,6 +5,7 @@ import { money } from '../core/fmt.js';
 import { clamp } from '../core/rng.js';
 import { ensureMood, moodChange } from './events.js';
 import { styleOf } from './politics.js';
+import { shareVote, investorProtest, seasonInvestor } from './assembly.js';
 
 const leagueOf = (w, c) => w.leagues.find((l) => l.id === c.leagueId);
 const country = (w, c) => leagueOf(w, c).country;
@@ -51,7 +52,7 @@ export function weeklyBiz(world, rng) {
     if (B.warnings === 4) moodChange(world, -6, -3);
   } else B.warnings = 0;
   // investors knock on the door once in a while
-  if (!B.investorOffer && world.week >= 4 && world.week % 7 === 0 && rng.chance((0.18 + (club.budget < 0 ? 0.3 : 0)) * styleOf(world).investor * (club.biz?.no50 ? 0.3 : 1))) makeInvestorOffer(world, rng);
+  if (!B.investorOffer && world.week >= 4 && world.week % 7 === 0 && !(club.biz?.no50 && club.biz?.owner == null && world.leagues.find((l) => l.id === club.leagueId)?.country === 'DE') && rng.chance((0.18 + (club.budget < 0 ? 0.3 : 0) + (club.biz?.investorOpen ? 0.15 : 0)) * styleOf(world).investor * (club.biz?.no50 ? 0.3 : 1))) makeInvestorOffer(world, rng);
 }
 
 function makeInvestorOffer(world, rng) {
@@ -72,15 +73,19 @@ function makeInvestorOffer(world, rng) {
     : `🏦 ${name} (${type}) bietet ${mio(money)} für ${share} % der Anteile${de ? ' (50+1-Regel: der Verein behält die Mehrheit)' : ''}.` });
 }
 
-export function answerInvestor(world, accept) {
+export function answerInvestor(world, accept, rng = { next: Math.random, range: (a, b) => a + Math.random() * (b - a) }) {
   const club = world.clubs[world.userClubId], B = ensureBiz(world, club), o = B.investorOffer;
   if (!o) return null;
   B.investorOffer = null;
   if (!accept) { moodChange(world, -1, 3); return 'Angebot abgelehnt – die Fans freuen sich, der Vorstand ist skeptisch.'; }
+  const vote = shareVote(world, o, rng); // v9.0: under 50+1 the members decide
+  if (!vote.ok) return vote.text || 'Die Mitglieder lehnen den Anteilsverkauf ab.';
+  if (B.ausgliederung) o.money = Math.round(o.money * 1.15 / 1e5) * 1e5;
   club.budget += o.money;
   club.finance?.ledger.unshift({ season: world.season, week: world.week + 1, rows: [{ key: 'sponsors', label: `Investor ${o.name} (${o.share} %)`, amount: o.money }], net: o.money });
   const share = (B.owner?.share || 0) + o.share;
-  B.owner = { name: o.name, type: o.type, share, since: world.season, demand: o.demand, majority: share > 50 };
+  B.owner = { name: o.name, type: o.type, share, since: world.season, demand: o.demand, majority: share > 50, paid: (B.owner?.paid || 0) + o.money };
+  investorProtest(world, o);
   if (o.takeover) { club.rep = Math.min(99, club.rep + 4); moodChange(world, 4, -6); }
   else moodChange(world, 3, -4);
   world.news.unshift({ season: world.season, week: world.week, text: `🏦 ${o.name} steigt mit ${o.share} % ein – ${mio(o.money)} fließen in die Vereinskasse.${o.takeover ? ' Der neue Mehrheitseigner erwartet schnellen Erfolg.' : ''}` });
@@ -110,6 +115,7 @@ export function seasonBiz(world, rank) {
     const ok = rank <= 4;
     if (!ok) { moodChange(world, -10, 0); notes.push(`🏦 Mehrheitseigner ${B.owner.name} ist unzufrieden mit Platz ${rank}.`); }
   }
+  seasonInvestor(world, rank, notes);
   notes.push(`👥 ${B.members.toLocaleString('de-DE')} Mitglieder bringen ${mio(memberIncome(club))} Beiträge.`);
   return notes;
 }

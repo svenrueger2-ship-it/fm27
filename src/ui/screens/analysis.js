@@ -4,8 +4,8 @@ import { ensureHub, seasonTrend } from '../../manager/analysisHub.js';
 import { anaSummary } from '../../manager/playerAna.js';
 import { styleOf } from '../../data/styles.js';
 
-const PX = (x) => ((x + 52.5) / 105) * 120, PZ = (z) => ((z + 34) / 68) * 80;
-const pitch = (inner) => `<svg viewBox="-2 -2 124 84" class="an-pitch"><rect x="0" y="0" width="120" height="80" rx="2" fill="#1f5a2c"/>
+export const PX = (x) => ((x + 52.5) / 105) * 120; export const PZ = (z) => ((z + 34) / 68) * 80;
+export const pitch = (inner) => `<svg viewBox="-2 -2 124 84" class="an-pitch"><rect x="0" y="0" width="120" height="80" rx="2" fill="#1f5a2c"/>
   <g fill="none" stroke="rgba(255,255,255,.55)" stroke-width=".5"><rect x="0" y="0" width="120" height="80"/><line x1="60" y1="0" x2="60" y2="80"/><circle cx="60" cy="40" r="10"/>
   <rect x="0" y="18" width="18" height="44"/><rect x="102" y="18" width="18" height="44"/><rect x="0" y="30" width="6" height="20"/><rect x="114" y="30" width="6" height="20"/></g>${inner}
   <text x="118" y="78" text-anchor="end" font-size="3.2" fill="rgba(255,255,255,.7)">Angriffsrichtung →</text></svg>`;
