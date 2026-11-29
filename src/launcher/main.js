@@ -61,7 +61,7 @@ function shell() {
       <div class="panel-body" id="panel"></div>
     </aside>
   </main>
-  <div class="lmusic" id="lmusic">
+  <div class="lmusic ${B ? 'shell' : ''}" id="lmusic">
     <span class="lm-eq"><i></i><i></i><i></i></span>
     <div class="lm-t"><small>FM27 RADIO</small><b id="mus-name">Musik</b></div>
     <button class="lm-b" id="lm-prev" title="Vorheriger Titel" aria-label="Vorheriger Titel"><svg viewBox="0 0 24 24"><path d="M19 5v14L9 12zM5 5h3v14H5z"/></svg></button>

@@ -2,6 +2,13 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.1.2', date: '29.11.2026', title: 'Musik-Player im Launcher wieder oben rechts',
+    neu: [],
+    verbessert: ['🎵 Der Musik-Player im Launcher sitzt wieder oben rechts in der Titelleiste – kompakt, mit allen Knöpfen, Lautstärke und Stummtaste'],
+    behoben: [],
+    geplant: [],
+  },
+  {
     version: '9.1.1', date: '29.11.2026', title: 'Launcher: einfacher, schöner – mit Lautstärke & Stummtaste',
     neu: [
       '🎵 Neuer Musik-Player im Launcher unten links: Abspielen/Pause, vorheriger und nächster Titel, Lautstärkeregler und Stummtaste (schaltet Musik und Launcher-Sounds zusammen stumm)',

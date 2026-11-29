@@ -194,3 +194,12 @@ body.still .play-bg, body.still .play::before, body.still .t3, body.still .ticke
 body.launching .lmusic { opacity: 0; transition: opacity .5s; }
 body:not(.ready) .lmusic { opacity: 0; } body.ready .lmusic { animation: rise .7s 1.1s var(--ease) both; }
 @media (max-width: 760px) { .lm-t { width: 90px; } #lm-vol { width: 64px; } }
+/* v9.1.2: the player sits at the top right again (compact, in the title bar) */
+.lmusic { top: 5px; bottom: auto; left: auto; right: 14px; padding: 3px 8px 3px 12px; gap: 4px; -webkit-app-region: no-drag; box-shadow: 0 8px 24px -14px rgba(0,0,0,.8); }
+.lmusic.shell { right: 92px; }
+.lmusic .lm-b { width: 28px; height: 28px; } .lmusic .lm-b svg { width: 14px; height: 14px; }
+.lmusic .lm-play { width: 30px; height: 30px; }
+.lmusic .lm-t { width: 118px; } .lmusic .lm-t b { font-size: 12px; } .lmusic .lm-t small { font-size: 8px; }
+.lmusic #lm-vol { width: 80px; }
+body.ready .lmusic { animation: fadein .6s .6s both; } @keyframes fadein { from { opacity: 0; } }
+@media (max-width: 760px) { .lmusic .lm-t { display: none; } }
