@@ -2,6 +2,18 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.0.5', date: '29.11.2026', title: '167 echte Spielerfotos',
+    neu: [
+      '📸 167 neue echte Spielerfotos aus deinen sportschau-Screenshots: Nationalmannschaft, FC Bayern, Borussia Dortmund, TSG Hoffenheim, RB Leipzig und VfB Stuttgart. Insgesamt sind jetzt 199 Spieler mit echtem Foto im Spiel – überall, wo ein Spielerbild erscheint (Kader, Profil, Transfers, Swipe)',
+    ],
+    verbessert: [
+      '🎂 Weitere echte Geburtsdaten aus RB Leipzig und VfB Stuttgart (u. a. Nkunku, Estève, Koné, El Aynaoui, Nyland)',
+      'Spielerfotos werden kompakter gespeichert, damit das Spiel trotz vieler Bilder schnell lädt',
+    ],
+    behoben: [],
+    geplant: ['Weitere Vereine: einfach Screenshots der sportschau-Kaderseiten schicken'],
+  },
+  {
     version: '9.0.4', date: '29.11.2026', title: 'Fünf echte Radiosender, verschiebbares Radio & mehr echte Geburtsdaten',
     neu: [
       '📻 Fünf komplett unterschiedliche Sender statt drei ähnlicher: Flutlicht-Hymne (Klavier, Hymnen-Melodie, Pauken), Kabinen-Lounge (Lo-Fi mit E-Piano, Jazz-Akkorden, Vinyl-Knistern), Matchday Drive (treibender Synthwave/House-Beat mit Bassline), Kurve & Trommeln (Ultra-Trommeln, Bläser, Fangesang „Oh-oh“) und Taktiktafel (ruhiges Solo-Klavier). Jeder Sender hat eigenes Tempo, eigene Tonart und eigene Instrumente',
