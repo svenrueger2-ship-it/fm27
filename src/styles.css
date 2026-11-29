@@ -1729,3 +1729,31 @@ input[type=range] { accent-color: var(--acc); }
 .radio.dragging { cursor: grabbing; transition: none; opacity: .92; box-shadow: 0 24px 50px -10px rgba(0,0,0,.85); }
 .rd-grip { color: var(--muted); display: grid; place-items: center; padding: 0 .1rem; opacity: .7; }
 .radio:hover .rd-grip { opacity: 1; }
+/* v9.0.7 coach photos */
+.coach-face { display: inline-block; vertical-align: middle; border-radius: 50%; background-size: cover, auto; background-position: center top; margin-right: .25rem; }
+.chip .coach-face { margin: -2px .2rem -2px -4px; }
+/* v9.0.7 settings menu: clean two-column rows, one-line tab bar, tidy language row */
+.set-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: .35rem; padding: .25rem; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; margin: .6rem 0 .9rem; }
+.set-tabs::-webkit-scrollbar { display: none; }
+.set-tabs button { flex: 1 0 auto; white-space: nowrap; padding: .55rem .85rem; border-radius: 10px; background: transparent; font-size: .9rem; letter-spacing: 0; }
+.set-tabs button:hover { background: rgba(255,255,255,.06); opacity: 1; }
+.settings .set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem 1.2rem; padding: .75rem .1rem; }
+.settings .set-row > span { min-width: 0; gap: .15rem; } .settings .set-row > span b { font-size: .95rem; letter-spacing: 0; line-height: 1.25; }
+.settings .set-row small { line-height: 1.35; letter-spacing: 0; }
+.settings .set-row > :not(span) { justify-self: end; }
+.settings .set-row select { width: 230px; min-width: 0; max-width: 100%; }
+.settings .set-row:has(input[type=range]) { grid-template-columns: minmax(0, 1fr) 170px 48px; }
+.settings .set-row input[type=range] { width: 100%; }
+.modal .row-between:has(.lang-pick), .modal .row-between:has([data-lang]) { flex-wrap: wrap; gap: .5rem; }
+.settings h4, .settings .set-head { letter-spacing: .06em; margin: 1rem 0 .2rem; }
+@media (max-width: 640px) {
+  .settings .set-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .settings .set-row:has(select), .settings .set-row:has(input[type=range]) { grid-template-columns: minmax(0, 1fr) 44px; }
+  .settings .set-row:has(select) > select { grid-column: 1 / -1; width: 100%; justify-self: stretch; }
+  .settings .set-row:has(input[type=range]) > input[type=range] { grid-column: 1; grid-row: 2; }
+  .settings .set-row:has(input[type=range]) > output { grid-column: 2; grid-row: 2; }
+  .set-tabs button { flex: 0 0 auto; }
+}
+/* v9.0.7: the close button (✕) always stays on top and visible – also over the player profile hero and while scrolling */
+.modal > .modal-x { position: sticky; top: 10px; display: grid; place-items: center; margin: 0 0 -34px auto; z-index: 40; width: 34px; height: 34px; background: rgba(10,8,20,.72); color: #fff; border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(6px); font-size: 15px; }
+.modal > .modal-x:hover { background: var(--acc); }

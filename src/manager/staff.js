@@ -9,6 +9,7 @@ import { contractDemand, extendContract, assignScout, searchMarket, maxScouts, a
 import { youthPlayers, promoteYouth, releaseYouth } from './youth.js';
 import { squadNeeds } from './clubAI.js';
 import { isDirector } from './director.js';
+import { REAL_ASSISTANTS } from '../data/realCoaches.js';
 
 export const AREAS = [
   ['lineup', 'Aufstellung', '📋', 'Verletzte, gesperrte oder platte Spieler aus der Startelf nehmen'],
@@ -38,6 +39,8 @@ export function ensureStaff(world, rng) {
     members: Object.fromEntries(Object.keys(ROLES).map((r) => [r, makeStaff(rng, r, q, club.women ? 0.25 : 1)])),
     delegate: { lineup: 'me', training: 'auto', contracts: 'ask', youth: 'ask', scouting: 'ask', offers: 'me', press: 'me' },
   };
+  const ra = REAL_ASSISTANTS[club.short]; // v9.0.7 the club's real co-trainer
+  if (ra && !club.custom) world.staff.members.assistant.name = ra[0];
   world.inbox ||= [];
   world.inboxId ||= 1;
   return world.staff;

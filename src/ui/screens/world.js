@@ -1,6 +1,6 @@
 // "Fußballwelt": world ranking, national teams, tournaments (EURO / WM), coaching carousel and the
 // identities of all AI clubs.
-import { crest, esc, flag, nationName, pname, ratingClass, portrait } from '../dom.js';
+import { crest, esc, flag, nationName, pname, ratingClass, portrait, coachFace } from '../dom.js';
 import { ensureIntl, ranking, nationSquad, nationStrength, nextTournament } from '../../manager/nationals.js';
 import { PHILOSOPHIES, squadNeeds } from '../../manager/clubAI.js';
 import { playerModal } from './manager.js';
@@ -40,7 +40,7 @@ export function worldScreen(app, el) {
       const lg = w.leagues.find((l) => l.id === (app.worldLeague || app.club.leagueId));
       body = `<div class="card table-wrap"><div class="page-head" style="margin:0"><h3>🧠 Vereins-KI: Philosophie, Trainer, Kaderplanung</h3><select id="lgsel" class="input" style="max-width:240px">${w.leagues.map((l) => `<option value="${l.id}" ${l.id === lg.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
         <table class="tbl compact"><thead><tr><th>Verein</th><th>Philosophie</th><th>Trainer</th><th>Stil</th><th>Druck</th><th>Sucht</th><th>Budget</th></tr></thead><tbody>
-        ${lg.clubIds.map((id) => w.clubs[id]).filter((c) => c.ai && c.id !== w.userClubId).sort((a, b) => b.rep - a.rep).map((c) => { const n = squadNeeds(w, c)[0]; const pr = c.ai.pressure; return `<tr data-club="${c.id}"><td>${crest(c, 18)} ${esc(c.name)}</td><td>${esc(PHILOSOPHIES[c.ai.philosophy].label)}</td><td>${esc(c.ai.coach.name)} ${'★'.repeat(c.ai.coach.quality)}</td><td>${esc(c.ai.coach.style)} · ${esc(c.ai.coach.formation)}</td><td><span class="${pr > 1.2 ? 'bad' : pr > 0.6 ? '' : 'good'}">${pr > 1.2 ? 'wackelt' : pr > 0.6 ? 'erhöht' : 'ruhig'}</span></td><td>${n ? esc(n.pos) : '–'}</td><td>${(c.budget / 1e6).toFixed(1).replace('.', ',')} Mio.</td></tr>`; }).join('')}</tbody></table></div>`;
+        ${lg.clubIds.map((id) => w.clubs[id]).filter((c) => c.ai && c.id !== w.userClubId).sort((a, b) => b.rep - a.rep).map((c) => { const n = squadNeeds(w, c)[0]; const pr = c.ai.pressure; return `<tr data-club="${c.id}"><td>${crest(c, 18)} ${esc(c.name)}</td><td>${esc(PHILOSOPHIES[c.ai.philosophy].label)}</td><td>${coachFace(c.ai.coach.name, 22)} ${esc(c.ai.coach.name)} ${'★'.repeat(c.ai.coach.quality)}</td><td>${esc(c.ai.coach.style)} · ${esc(c.ai.coach.formation)}</td><td><span class="${pr > 1.2 ? 'bad' : pr > 0.6 ? '' : 'good'}">${pr > 1.2 ? 'wackelt' : pr > 0.6 ? 'erhöht' : 'ruhig'}</span></td><td>${n ? esc(n.pos) : '–'}</td><td>${(c.budget / 1e6).toFixed(1).replace('.', ',')} Mio.</td></tr>`; }).join('')}</tbody></table></div>`;
     }
     el.innerHTML = `<div class="page"><div class="page-head"><h2>🌍 Fußballwelt</h2></div>
       <div class="tabs">${[['rank', '🌍 Weltrangliste'], ['nat', '🎽 Nationalteams'], ['cups', '🏆 EM & WM'], ['coaches', '🔄 Trainerkarussell'], ['ai', '🧠 Vereins-KI']].map(([k, l]) => `<button data-t="${k}" class="${tab === k ? 'active' : ''}">${l}</button>`).join('')}</div>${body}</div>`;

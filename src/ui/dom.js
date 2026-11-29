@@ -97,6 +97,11 @@ function shade(hex, f) {
 let faceCssReady = false;
 export function faceIndex(p) { let x = ((p.id + 1) * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 1274126177) >>> 0; x ^= x >>> 16; return (x >>> 0) % FACE_COUNT; }
 const photoKey = (p) => `${p.firstName}${p.lastName}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+/** v9.0.7: real photo of a coach/co-trainer by name (from the sportschau squad pages), '' when there is none */
+export function coachFace(name, size = 40) {
+  const ph = name && PLAYER_PHOTOS[String(name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')];
+  return ph ? `<span class="portrait pphoto coach-face" aria-hidden="true" style="width:${size}px;height:${size}px;background-image:url(${imgUrl(ph)}),linear-gradient(160deg,#2a2346,#120d24 85%)"></span>` : '';
+}
 export function portrait(p, club, size = 64) {
   const ph = PLAYER_PHOTOS[photoKey(p)]; // real photos shipped with the game
   if (ph) { const c1 = club?.colors?.primary || '#3a3358'; return `<span class="portrait pphoto" aria-hidden="true" style="width:${size}px;height:${size}px;--c1:${c1};background-image:url(${imgUrl(ph)}),linear-gradient(160deg,color-mix(in srgb,var(--c1) 70%,#1a1530),#120d24 85%)"></span>`; } // v6.0 own photo

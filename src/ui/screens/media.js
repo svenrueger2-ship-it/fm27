@@ -7,7 +7,7 @@ import { ensureNewsroom, PAPER_INFO, MGR_POSTS, managerPost, canPostThisWeek } f
 import { newRng } from '../../manager/season.js';
 
 const sl = (s) => `${s}/${String((s + 1) % 100).padStart(2, '0')}`;
-const TYPE = { match: '⚽ Spielbericht', rundschau: '📋 Rundschau', kolumne: '🖋️ Kolumne', interview: '🎙️ Interview', portrait: '🌱 Porträt', boulevard: '⭐ Boulevard', umfrage: '📊 Umfrage', elf: '⭐ Elf des Spieltags', geruecht: '🔎 Gerüchte', saison: '📅 Saisonbilanz' };
+const TYPE = { match: '⚽ Spielbericht', rundschau: '📋 Rundschau', kolumne: '🖋️ Kolumne', interview: '🎙️ Interview', portrait: '🌱 Porträt', boulevard: '⭐ Boulevard', umfrage: '📊 Umfrage', elf: '⭐ Elf des Spieltags', geruecht: '🔎 Gerüchte', saison: '📅 Saisonbilanz', transfer: '💸 Transfer-Ticker', analyse: '🔍 Transfer-Analyse', trainer: '🎠 Trainerkarussell', krise: '🔥 Krise', torjaeger: '👟 Torjäger', fenster: '🪟 Transferfenster', bilanz: '🔒 Transferbilanz', deadline: '⏰ Deadline Day' };
 const fmtK = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mio.' : n >= 1e4 ? Math.round(n / 1000) + ' Tsd.' : (n || 0).toLocaleString('de-DE'));
 const grade = (g) => g.toFixed(1).replace('.', ',');
 const gCls = (g) => (g <= 2 ? 'g-top' : g <= 3 ? 'g-ok' : g <= 4 ? 'g-mid' : 'g-bad');
@@ -68,6 +68,8 @@ export function mediaScreen(app, el) {
               <div class="paper-cols">${col(['match', 'rundschau', 'saison']).map((a) => teaser(a)).join('')}</div></div>
             <aside class="np-side">
               <h4>Meinung & Menschen</h4>${col(['kolumne', 'interview', 'portrait']).map((a) => teaser(a)).join('') || '<p class="small muted">Bald mehr.</p>'}
+              <h4>💸 Transfermarkt</h4>${col(['transfer', 'analyse', 'fenster', 'bilanz', 'deadline']).map((a) => teaser(a)).join('') || '<p class="small muted">Noch keine Wechsel – sobald das Transferfenster aufgeht, berichten wir.</p>'}
+              <h4>🎠 Trainer & Krisen</h4>${col(['trainer', 'krise', 'torjaeger']).map((a) => teaser(a)).join('') || '<p class="small muted">Alles ruhig an den Seitenlinien.</p>'}
               <h4>Leute & Gerüchte</h4>${col(['boulevard', 'geruecht', 'umfrage', 'elf']).map((a) => teaser(a)).join('') || '<p class="small muted">Bald mehr.</p>'}
               ${custom.length ? `<h4>✍️ Eigene Artikel</h4>${custom.map((h) => `<article class="np-teaser"><small>${esc(h.paper)}</small><h3 class="tone-${h.tone}">${esc(h.title)}</h3><p>${esc((h.body || h.sub || '').slice(0, 140))}</p></article>`).join('')}` : ''}
             </aside>

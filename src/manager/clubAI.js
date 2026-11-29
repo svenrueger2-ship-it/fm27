@@ -8,6 +8,7 @@ import { money } from '../core/fmt.js';
 import { clamp } from '../core/rng.js';
 import { PRESETS, FORMATIONS, autoLineup, teamStrength } from '../match/tactics.js';
 import { makeCoach } from './director.js';
+import { REAL_COACHES, FREE_COACHES } from '../data/realCoaches.js';
 import { askingPrice, contractDemand, executeTransfer, windowInfo, news, transferAvail, wageRoom } from './transfers.js';
 import { computeTable } from './season.js';
 import { deadlineKey } from './deadlineKey.js';
@@ -48,10 +49,40 @@ export function ensureClubAI(world, rng) {
   for (const club of Object.values(world.clubs)) {
     if (club.ai) continue;
     const coach = makeCoach(rng, club.rep);
+    if (REAL_COACHES[club.short]) { coach.name = REAL_COACHES[club.short][0]; coach.real = true; } // v9.0.7 real head coaches
     coach.formation = club.tactic.formation; coach.style = club.tactic.preset || coach.style;
     club.ai = { philosophy: pickPhilosophy(rng, club, world), coach, pressure: 0, listed: [], log: [] };
   }
+  fillCoachPool(world, rng);
+  world.realCoaches97 = true;
+}
+
+// v9.0.7: the coach carousel uses real coaches without a club first, generated ones only after that
+function fillCoachPool(world, rng) {
+  const taken = new Set([...Object.values(world.clubs).map((c) => c.ai?.coach?.name), ...world.coachPool.map((c) => c.name), world.coach?.name]);
+  for (const [name, , q] of FREE_COACHES) {
+    if (world.coachPool.length >= 22) break;
+    if (taken.has(name)) continue;
+    const c = makeCoach(rng, 40 + q * 10, q); c.name = name; c.real = true; world.coachPool.push(c); taken.add(name);
+  }
   while (world.coachPool.length < 10) world.coachPool.push(makeCoach(rng, rng.int(40, 90)));
+}
+
+/** v9.0.7: saves from before get the real head coaches (clubs whose coach was never changed) and real free coaches. */
+export function applyRealCoaches(world) {
+  if (world.realCoaches97 || !world.clubs) return;
+  world.realCoaches97 = true;
+  const moved = new Set((world.coachMoves || []).map((m) => m.club));
+  for (const club of Object.values(world.clubs)) {
+    const r = REAL_COACHES[club.short];
+    if (r && club.ai?.coach && !moved.has(club.id)) { club.ai.coach.name = r[0]; club.ai.coach.real = true; }
+  }
+  if (world.coachPool) {
+    const gen = world.coachPool.filter((c) => !c.real && !c.lastClub);
+    const taken = new Set(Object.values(world.clubs).map((c) => c.ai?.coach?.name));
+    let i = 0;
+    for (const c of gen) { while (i < FREE_COACHES.length && taken.has(FREE_COACHES[i][0])) i++; if (i >= FREE_COACHES.length) break; c.name = FREE_COACHES[i][0]; c.quality = FREE_COACHES[i][2]; c.real = true; i++; }
+  }
 }
 
 export const coachQuality = (world, club) => (isUser(world, club) ? (world.coach?.quality ?? 3) : club.ai?.coach?.quality ?? 3);
@@ -309,8 +340,8 @@ export function tickBounce(world) { for (const c of Object.values(world.clubs)) 
 // season end: coaches age contracts; the pool is refreshed
 export function seasonCoaches(world, rng) {
   for (const c of Object.values(world.clubs)) if (c.ai) c.ai.pressure *= 0.4;
-  world.coachPool = (world.coachPool || []).slice(-14);
-  while (world.coachPool.length < 10) world.coachPool.push(makeCoach(rng, rng.int(40, 90)));
+  world.coachPool = (world.coachPool || []).slice(-22);
+  fillCoachPool(world, rng);
 }
 
 export { teamStrength };

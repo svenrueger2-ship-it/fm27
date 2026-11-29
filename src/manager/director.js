@@ -4,6 +4,7 @@
 import { money } from '../core/fmt.js';
 import { PRESETS, FORMATIONS, autoLineup } from '../match/tactics.js';
 import { clamp } from '../core/rng.js';
+import { REAL_COACHES } from '../data/realCoaches.js';
 
 const FIRST = ['Marco', 'Thomas', 'Julian', 'Niko', 'André', 'Sebastian', 'Pep', 'Luis', 'Carlo', 'Roberto', 'Ralf', 'Xabi', 'Steffen', 'Oliver', 'Fabian', 'Daniel'];
 const LAST = ['Reinhardt', 'Kessler', 'Brenner', 'Valdés', 'Moretti', 'Hartmann', 'Lindqvist', 'Novak', 'Baumann', 'Ferreira', 'Kovač', 'Weber', 'Santos', 'Albrecht', 'Lorenz', 'Romero'];
@@ -23,7 +24,7 @@ export function makeCoach(rng, rep, quality = null) {
 export function ensureCoach(world, rng) {
   if (!isDirector(world)) return null;
   const club = world.clubs[world.userClubId];
-  world.coach ||= makeCoach(rng, club.rep);
+  if (!world.coach) { world.coach = makeCoach(rng, club.rep); const r = REAL_COACHES[club.short]; if (r && !club.custom) { world.coach.name = r[0]; world.coach.real = true; } } // v9.0.7 the real coach of the club
   return world.coach;
 }
 

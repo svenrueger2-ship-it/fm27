@@ -16,6 +16,7 @@ import { createCups } from '../manager/cups.js';
 import { updateValues } from '../manager/youth.js';
 import { ensureClubAI } from '../manager/clubAI.js';
 import { FM_BUDGETS } from './budgets.js';
+import { realBirth, ageAt } from './births.js';
 
 const SQUAD_TEMPLATE = ['TW', 'TW', 'TW', 'IV', 'IV', 'IV', 'IV', 'LV', 'LV', 'RV', 'RV', 'DM', 'DM', 'ZM', 'ZM', 'ZM', 'OM', 'LM', 'RM', 'LA', 'RA', 'ST', 'ST', 'ST'];
 const PERSONALITIES = [
@@ -145,6 +146,47 @@ export function addMissingLeagues(world, rng) {
   return added;
 }
 
+// v9.0.7: players from the sportschau squad pages (user screenshots) that were missing in the Wikipedia squads
+// [club, number, name, G/D/M/F, nation, position, ovr offset to the club mean, age if no birth date]
+export const ADDED_97 = [
+  ['FCB', 28, 'Tarek Buchmann', 'D', 'GER', 'IV', -8], ['FCB', 35, 'Jannis Bärtl', 'G', 'GER', 'TW', -14], ['FCB', 48, 'Leon Klanac', 'G', 'GER', 'TW', -15],
+  ['FCB', 38, 'David Podar-Stiube', 'G', 'GER', 'TW', -18], ['FCB', 37, 'Leonard Prescott', 'G', 'GER', 'TW', -17], ['FCB', 49, 'Maycon Cardozo', 'M', 'GER', 'ZM', -14],
+  ['FCB', 41, 'Bastian Assomo', 'F', 'GER', 'ST', -18], ['FCB', 46, 'Tim Binder', 'F', 'GER', 'RA', -14], ['FCB', 36, 'Noah Codjo-Evora', 'F', 'GER', 'LA', -15],
+  ['BVB', 44, 'Miguel Adje', 'D', 'GER', 'IV', -14], ['BVB', 53, 'Jan-Luca Riedl', 'D', 'GER', 'LV', -17], ['BVB', 47, 'Enzo Duarte', 'M', 'GER', 'OM', -16],
+  ['BVB', 18, 'Ethan Nwaneri', 'M', 'ENG', 'OM', 1],
+  ['TSG', 52, 'Klaus Gjasula', 'M', 'ALB', 'DM', -6, 36], ['TSG', 25, 'Yasin Zor', 'M', 'GER', 'ZM', -12, 19], ['TSG', 46, 'Jykese Fields', 'F', 'GER', 'ST', -13, 19],
+  ['TSG', 49, 'Lion Wagenbach', 'F', 'GER', 'LA', -12, 19], ['TSG', 40, 'Tristan Spranger', 'D', 'GER', 'IV', -13, 19],
+  ['VFB', 31, 'Toni Langsteiner', 'M', 'GER', 'ZM', -14],
+  ['AVL', 8, 'Leon Goretzka', 'M', 'GER', 'ZM', 1, 31],
+];
+const splitName = (full) => { const sp = full.indexOf(' '); return { first: sp > 0 ? full.slice(0, sp) : '', last: sp > 0 ? full.slice(sp + 1) : full }; };
+
+/** v9.0.7: adds the missing real players to the AI clubs of older saves (once). */
+export function addRealPlayers(world) {
+  if (world.real97 || !world.clubs || !world.players) return 0;
+  world.real97 = true;
+  const rng = new RNG((world.seed || 1) + 97);
+  const names = new Set(Object.values(world.players).map((p) => `${p.firstName} ${p.lastName}`.trim()));
+  const byShort = Object.fromEntries(Object.values(world.clubs).map((c) => [c.short, c]));
+  let n = 0;
+  for (const [short, num, full, , nat, pos, off, age0] of ADDED_97) {
+    const club = byShort[short];
+    if (!club || club.women || names.has(full) || club.id === world.userClubId || world.hot?.humans?.some((h) => h.clubId === club.id) || club.squad.length >= 34) continue;
+    const L = world.leagues.find((l) => l.id === club.leagueId);
+    const born = realBirth(...Object.values(splitName(full)));
+    const age = born ? ageAt(born, world.season || 2026) : age0 || 18;
+    const mean = 44 + club.rep * 0.39;
+    const p = generatePlayer(rng, world.nextPlayerId++, pos, Math.round(clamp(mean + off, 40, 88)), age, L?.country || 'DE', club.rep, { nat, ...splitName(full) });
+    if (born) p.born = born;
+    p.clubId = club.id;
+    const used = new Set(club.squad.map((id) => world.players[id]?.number));
+    let nr = num; while (used.has(nr)) nr++;
+    p.number = nr;
+    world.players[p.id] = p; club.squad.push(p.id); club.lineup = null; n++;
+  }
+  return n;
+}
+
 /** Builds a club's squad: the real first team if known (REAL_SQUADS), otherwise generated players. */
 function fillSquad(world, club, L, rng, rep = club.rep, short = club.short) {
   const used = new Set();
@@ -154,7 +196,7 @@ function fillSquad(world, club, L, rng, rep = club.rep, short = club.short) {
     used.add(num); p.number = num;
     world.players[p.id] = p; club.squad.push(p.id);
   };
-  const real = REAL_SQUADS[short];
+  const real = REAL_SQUADS[short] && [...REAL_SQUADS[short], ...ADDED_97.filter((r) => r[0] === short).map((r) => [r[1], r[2], r[3], r[4], r[6]])];
   if (real && real.length >= 12) {
     const mean = 44 + rep * 0.39;
     const CYCLE = { G: ['TW'], D: ['IV', 'IV', 'LV', 'RV', 'IV', 'LV', 'RV', 'IV'], M: ['ZM', 'DM', 'OM', 'LM', 'RM', 'ZM', 'DM', 'ZM', 'OM', 'RM', 'LM'], F: ['ST', 'LA', 'RA', 'ST', 'LA', 'RA', 'ST'] };
@@ -165,7 +207,7 @@ function fillSquad(world, club, L, rng, rep = club.rep, short = club.short) {
     for (const g of 'GDMF') {
       groups[g].sort((a, b) => (a[0] || 99) - (b[0] || 99));
       groups[g].forEach((r, i) => {
-        const [num, full, , nat] = r;
+        const [num, full, , nat, off] = r;
         let pos = HINT[g]?.[num] || CYCLE[g][i % CYCLE[g].length];
         const st = STARTERS[g];
         let target = mean + (i < st ? 3.5 : i < st * 2 ? -0.5 : -5) + rng.normal(0, 3);
@@ -173,6 +215,7 @@ function fillSquad(world, club, L, rng, rep = club.rep, short = club.short) {
         if (i >= st * 2 && num >= 30) { age = rng.int(17, 21); target -= 3; }
         const star = STARS[full];
         if (star) { pos = star[0]; target = star[1]; age = star[2]; } else target = Math.min(target, 83);
+        if (off != null) { target = mean + off; const b = realBirth(...Object.values(splitName(full))); if (b) age = ageAt(b, world.season || 2026); } // v9.0.7 added youth: realistic strength
         let sp = full.indexOf(' ');
         if (/ (Júnior|Junior|Jr\.?|Neto|Filho)$/.test(full) && full.split(' ').length === 2) sp = -1; // "Vinícius Júnior" stays whole
         const first = sp > 0 ? full.slice(0, sp) : '';

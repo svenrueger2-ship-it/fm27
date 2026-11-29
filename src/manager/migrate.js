@@ -2,6 +2,8 @@ import { registerCustomClubs } from '../data/customRegistry.js';
 // Brings saves of older versions (and freshly generated worlds) up to the current data format.
 import { RNG } from '../core/rng.js';
 import { applyBirthdates } from '../data/births.js';
+import { applyRealCoaches } from './clubAI.js';
+import { addRealPlayers } from '../data/generator.js';
 import { ensureEconomy } from './economy.js';
 import { ensureTraining } from './training.js';
 import { ensureTransferState } from './transfers.js';
@@ -28,6 +30,8 @@ export function migrateWorld(world) {
   }
   for (const p of Object.values(world.players || {})) if (p.photo) delete p.photo; // v7.0.5: own uploaded photos removed – only the built-in real photos are shown
   registerCustomClubs(world);
+  applyRealCoaches(world); // v9.0.7
+  addRealPlayers(world); // v9.0.7: players from the sportschau squad pages that were missing
   const rng = new RNG((world.seed || 1) + 99);
   for (const club of Object.values(world.clubs)) {
     const league = world.leagues.find((l) => l.id === club.leagueId);

@@ -1,5 +1,5 @@
 // Club profile ("Vereinshistorie") and player career section.
-import { crest, esc, money, modal, portrait, flag, ratingClass, pname } from '../dom.js';
+import { crest, esc, money, modal, portrait, flag, ratingClass, pname, coachFace } from '../dom.js';
 import { computeTable } from '../../manager/season.js';
 import { teamStrength } from '../../match/tactics.js';
 import { PHILOSOPHIES, squadNeeds } from '../../manager/clubAI.js';
@@ -25,7 +25,7 @@ export function clubModal(app, club, { onPlayer } = {}) {
       <div><small>Kontostand</small><b>${money(club.budget)}</b></div>
     </div>
     ${club.ai && club.id !== w.userClubId ? `<div class="cp-ai"><div><small>Vereinsphilosophie</small><b>${esc(PHILOSOPHIES[club.ai.philosophy].label)}</b><span class="muted">${esc(PHILOSOPHIES[club.ai.philosophy].desc)}</span></div>
-      <div><small>Cheftrainer</small><b>${esc(club.ai.coach.name)} ${'★'.repeat(club.ai.coach.quality)}</b><span class="muted">${esc(club.ai.coach.style)} · ${esc(club.ai.coach.formation)}${club.ai.pressure > 1.2 ? ' · <b style="color:#ff6b6b">wackelt</b>' : ''}</span></div>
+      <div><small>Cheftrainer</small><b>${coachFace(club.ai.coach.name, 34)} ${esc(club.ai.coach.name)} ${'★'.repeat(club.ai.coach.quality)}</b><span class="muted">${esc(club.ai.coach.style)} · ${esc(club.ai.coach.formation)}${club.ai.pressure > 1.2 ? ' · <b style="color:#ff6b6b">wackelt</b>' : ''}</span></div>
       <div><small>Sucht gerade</small><b>${esc(squadNeeds(w, club).slice(0, 2).map((n) => n.pos).join(', ') || 'nichts Dringendes')}</b><span class="muted">${esc(squadNeeds(w, club)[0]?.reason || 'Kader ist gut besetzt')}</span></div></div>` : ''}
     <div class="grid-2">
       <div><h4>Saisonhistorie</h4>${hist.length ? `<table class="tbl compact"><thead><tr><th>Saison</th><th>Liga</th><th>Platz</th><th>Pkt</th><th>Tore</th><th></th></tr></thead><tbody>

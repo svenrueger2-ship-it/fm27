@@ -13,7 +13,7 @@ import { openArticle } from './media.js';
 import { fmtBorn } from '../../data/births.js';
 import { deadlineBanner } from './deadline.js';
 import { cardTier, tierLegend } from '../cardTier.js';
-import { crest, esc, money, flag, nationName, pname, shortName, ratingClass, portrait, bar, modal, toast, confirmDialog } from '../dom.js';
+import { crest, esc, money, flag, nationName, pname, shortName, ratingClass, portrait, bar, modal, toast, confirmDialog, coachFace } from '../dom.js';
 import { transferActions } from './transfers.js';
 
 function sparkline(values, w = 300, h = 60) {
@@ -94,7 +94,7 @@ export function dashboardScreen(app, el) {
         <div class="kv"><span>Fans</span><b>${mood.fans} · ${moodTxt(mood.fans)}</b></div>${meter(mood.fans)}
         <p class="muted">Ergebnisse, Antworten auf Pressekonferenzen und deine Entscheidungen bei Ereignissen beeinflussen die Stimmung.</p>
         ${w.pendingEvent ? '<button class="btn sm primary" id="open-ev">❗ Offene Entscheidung</button>' : ''}</div>
-      ${isDirector(w) && w.coach ? `<div class="card"><h3>👔 Cheftrainer</h3><div class="kv"><span>${esc(w.coach.name)}</span><b>${'★'.repeat(w.coach.quality)}${'☆'.repeat(5 - w.coach.quality)}</b></div>
+      ${isDirector(w) && w.coach ? `<div class="card"><h3>👔 Cheftrainer</h3><div class="kv"><span>${coachFace(w.coach.name, 30)} ${esc(w.coach.name)}</span><b>${'★'.repeat(w.coach.quality)}${'☆'.repeat(5 - w.coach.quality)}</b></div>
         <div class="kv"><span>Spielstil</span><b>${esc(w.coach.style)} · ${esc(w.coach.formation)}</b></div>
         <div class="kv"><span>Bilanz</span><b>${w.coach.games} Spiele · ${w.coach.games ? (w.coach.pts / w.coach.games).toFixed(2).replace('.', ',') : '–'} Punkte/Spiel</b></div>
         <div class="kv"><span>Gehalt</span><b>${money(w.coach.wage)}/Saison · ${w.coach.years} J.</b></div>

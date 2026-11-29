@@ -32,7 +32,7 @@ import { refFor, REF_STYLE } from '../../manager/referees.js';
 import { canKonferenz } from './konferenz.js';
 import { preKickoff } from '../reminders.js';
 import { conditions, WEATHER_NAME, TOD_NAME, renderWeather, matchFactors, ensurePitch, pitchLabel } from '../../manager/weather.js';
-import { crest, esc, shortName, ratingClass, toast, bar, flag, modal, portrait } from '../dom.js';
+import { crest, esc, shortName, ratingClass, toast, bar, flag, modal, portrait, coachFace } from '../dom.js';
 
 export { conditions, WEATHER_NAME } from '../../manager/weather.js';
 const isBigMatch = (w, fx) => !!fx.cup || (w.clubs[fx.h].rep + w.clubs[fx.a].rep > 164);
@@ -75,7 +75,7 @@ export function matchdayScreen(app, el, params = {}) {
   const cond = conditions(w, fx);
   const sH = teamStrength(H, w.players), sA = teamStrength(A, w.players);
   const pressByStaff = autoPress(w);
-  const coachChip = (C) => { const c = C.id === w.userClubId ? (isDirector(w) ? w.coach : null) : C.ai?.coach; return c ? `<span class="chip" title="Cheftrainer">👔 ${esc(c.name)} ${'★'.repeat(c.quality)}</span>` : ''; };
+  const coachChip = (C) => { const c = C.id === w.userClubId ? (isDirector(w) ? w.coach : null) : C.ai?.coach; return c ? `<span class="chip" title="Cheftrainer">${coachFace(c.name, 20) || '👔'} ${esc(c.name)} ${'★'.repeat(c.quality)}</span>` : ''; };
   el.innerHTML = `<div class="page">
     <div class="vs-screen" style="--h1:${H.colors.primary};--a1:${A.colors.primary}">
       <div class="side">${crest(H, 110)}<h3>${esc(H.name)}</h3><div class="chips"><span class="chip">${H.tactic.formation}</span><span class="chip">${esc(H.tactic.preset || 'Individuell')}</span><span class="chip">Stärke ${Math.round(sH)}</span>${coachChip(H)}</div></div>
