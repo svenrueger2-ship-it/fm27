@@ -5,6 +5,7 @@ import { clamp } from '../core/rng.js';
 import { skillRank } from './progress.js';
 import { ensureStadium, weeklyConstruction, hospitalityIncome, interiorIncome, interiorWeekly, standingShare, screensBonus, lightsBonus, awayIncome, familyBonus } from './stadiumBuild.js';
 import { wScale, commercial } from './gender.js';
+import { academyWages } from './academy.js';
 import { tvShare, topGameOf, topGameBonus, recordTvRank } from './tvmoney.js';
 
 export const FACILITIES = {
@@ -77,6 +78,7 @@ export function weeklyFinance(world, club, league, { homeGame, rank }) {
   if (isHumanClub(world, club.id)) {
     const staff = Object.values(world.staff?.members || {}).reduce((a, m) => a + m.wage, 0) + (world.scoutNet?.scouts || []).reduce((a, s) => a + s.wage, 0);
     add('wages', 'Trainerstab & Scouts', -staff / W);
+    if (world.academy && club.id === world.userClubId) add('wages', 'Jugendtrainer (Akademie)', -academyWages(world) / W); // v9.0
   }
   const f = club.facilities;
   add('facilities', 'Unterhalt Anlagen & Stadion', -((f.training + f.youth + f.medical) * 9000 + club.stadium.capacity * 0.9) * (0.5 + 0.5 * tf));

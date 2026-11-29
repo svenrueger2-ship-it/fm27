@@ -1584,3 +1584,11 @@ body.modal-open .rail:not(.pinned) { width: 84px; box-shadow: none; }
 .ma-kpi b{font-variant-numeric:tabular-nums}
 .agm-m{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem;padding:.35rem 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .agm-m>span{flex:1 1 220px;font-size:.88rem}
+/* v9.0 Akademie */
+.ac-lvl{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:.4rem 0}
+.ac-lvl>div{background:rgba(255,255,255,.05);border-radius:8px;padding:.35rem;text-align:center;opacity:.55}
+.ac-lvl>div.on{background:color-mix(in srgb,var(--acc) 30%,transparent);opacity:1}
+.ac-lvl small{display:block;font-size:.62rem;line-height:1.1}
+.ac-coach{display:flex;gap:.6rem;align-items:center;padding:.4rem 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.ac-coach>span{font-size:1.4rem}.ac-coach>div:nth-child(2){flex:1;display:flex;flex-direction:column}
+.ma-xg{max-height:230px}

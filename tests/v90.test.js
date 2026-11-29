@@ -30,4 +30,6 @@ if (!Array.isArray(R.weak)) throw new Error('weak missing');
 const mb = searchMarket(w, { pos: 'ALLE', league: 'ALLE', sort: 'moneyball' });
 console.log('moneyball top', mb.slice(0, 3).map((r) => `${r.p.lastName} ds=${r.ds} dpm=${r.dpm.toFixed(1)}`));
 if (!mb.length || !(mb[0].dpm >= mb[1].dpm)) throw new Error('moneyball sort');
+const AC = w.academy; console.log('academy', Object.keys(AC.coaches), 'turniere', AC.tourneys.map((t) => t.name + ':' + t.place).join(', '));
+if (!AC || !AC.tourneys.length) throw new Error('no youth tournaments');
 console.log('OK v9.0');

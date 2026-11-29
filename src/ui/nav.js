@@ -38,7 +38,7 @@ export const NAV_GROUPS = [
 // v6.0: every sidebar entry bundles related screens – they switch via a tab bar on top of the page
 export const SUBNAV = {
   matchday: [['matchday', '⚽ Spieltag'], ['calendar', '📅 Kalender'], ['prep', '☀️ Vorbereitung'], ['konferenz', '📻 Konferenz']],
-  squad: [['squad', '👥 Kader'], ['youth', '🌱 Jugend'], ['kabine', '🛋️ Kabine'], ['analysis', '📊 Analyse']],
+  squad: [['squad', '👥 Kader'], ['youth', '🌱 Jugend'], ['academy', '🎓 Akademie'], ['kabine', '🛋️ Kabine'], ['analysis', '📊 Analyse']],
   finance: [['finance', '💶 Finanzen'], ['stadium', '🏟️ Stadion'], ['pitch', '🌱 Rasen & Schiris'], ['fans', '📣 Fans'], ['politics', '🏛️ Politik'], ['museum', '🏆 Museum'], ['campus', '🏗️ Campus'], ['design', '🎨 Design'], ['boerse', '📈 Börse']],
   league: [['league', '🏆 Liga'], ['cups', '🏅 Pokale & Europa'], ['tourney', '🌍 EM / WM'], ['world', '🌐 Fußballwelt']],
   profile: [['profile', '🎖️ Profil'], ['career', '👔 Karriere'], ['achievements', '🏅 Erfolge'], ['media', '📰 Medien'], ['editor', '✍️ Editor']],

@@ -6,6 +6,7 @@ import { trainPlayer } from './training.js';
 import { skillRank } from './progress.js';
 import { ensureStats } from './achievements.js';
 import { feminize, wScale } from './gender.js';
+import { youthBoosts } from './academy.js';
 
 const YPOS = ['TW', 'IV', 'IV', 'LV', 'RV', 'DM', 'ZM', 'ZM', 'OM', 'LA', 'RA', 'ST', 'ST'];
 
@@ -20,6 +21,7 @@ function makeYouth(world, rng, club, age) {
   y.pot = clamp(Math.round(44 + club.rep * 0.18 + lvl * 2 + rng.normal(0, 6) + (rng.chance(0.03 + lvl * 0.015) ? rng.int(6, 12) : 0)), y.ovr + 4, 94);
   if (club.women) feminize(rng, y);
   y.clubId = null; y.youthOf = club.id; y.contract = 0; y.wage = 0; y.prog = {}; y.loan = null; y.releaseClause = null; y.career = []; y.moves = [];
+  y.ovr0 = y.ovr; y.joined = world.season;
   y.value = Math.round(marketValue(y.ovr, y.age, y.pot) * wScale(y));
   rollStyleTalent(y, rng);
   world.players[y.id] = y;
@@ -40,7 +42,7 @@ export function weeklyYouth(world, rng) {
   if (!world.youth) return;
   const club = world.clubs[world.userClubId];
   const lvl = club.facilities?.youth ?? 2;
-  const fake = { ...club, facilities: { ...club.facilities, training: Math.max(1, lvl - 1) }, coachFactor: 0.55 + (club.campus?.internat || 0) * 0.07 };
+  const fake = { ...club, facilities: { ...club.facilities, training: Math.max(1, lvl - 1) }, coachFactor: 0.55 + (club.campus?.internat || 0) * 0.07, mentorBoost: youthBoosts(world) }; // v9.0 academy coaches & mentors
   for (const p of youthPlayers(world)) { if (p.styleTalent === undefined) rollStyleTalent(p, rng); p.playedThisWeek = true; trainPlayer(p, fake, rng, skillRank(world, 'jugend')); p.value = Math.round(marketValue(p.ovr, p.age, p.pot) * wScale(p)); }
 }
 

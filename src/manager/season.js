@@ -36,6 +36,7 @@ import { fanEffects, weeklyFans } from './fans.js';
 import { weeklyPolitics, seasonPolitics, styleOf } from './politics.js';
 import { weeklyYouthLeague } from './youthLeague.js';
 import { recordKit } from './museum.js';
+import { weeklyAcademy } from './academy.js';
 import { addInbox } from './staff.js';
 
 export function buildFixtures(clubIds, rng) {
@@ -259,7 +260,7 @@ export function finishWeek(world, rng) {
   ensureIntl(world); intlBreak(world, rng);
   forEachHuman(world, () => { if (world.userClubId != null) {
     ensureYouth(world, rng); weeklyYouth(world, rng); rollEvent(world, rng);
-    weeklyFans(world, rng); weeklyPolitics(world, rng); weeklyYouthLeague(world, rng); // v7.0
+    weeklyFans(world, rng); weeklyPolitics(world, rng); weeklyYouthLeague(world, rng); weeklyAcademy(world, rng); // v7.0 / v9.0
     const fam = world.clubs[world.userClubId].stadium.layout?.family || 0; if (fam && rng.chance(fam * 0.3)) moodChange(world, 0, 1); // family stand wins young fans
   } });
   updateValues(world);
