@@ -2,6 +2,13 @@
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
   {
+    version: '9.0.3', date: '29.11.2026', title: 'Navigationsleiste nicht mehr durchsichtig',
+    neu: [],
+    verbessert: ['Die aufgeklappte Navigationsleiste (Maus darüber oder angeheftet) ist jetzt fast deckend – der Inhalt dahinter scheint nicht mehr durch und verschwimmt nicht'],
+    behoben: [],
+    geplant: ['Echte Geburtsdaten für die übrigen ausländischen Vereine'],
+  },
+  {
     version: '9.0.2', date: '29.11.2026', title: 'FM27-Radio, Menü-Musik, Sound-Fixes & Unreal-Einrichtung',
     neu: [
       '📻 FM27-Radio unten links: Abspielen, Pause, nächster Titel und Lautstärke – im Menü und im ganzen Manager. Drei eingebaute Sender (Flutlicht-Hymne, Kabinen-Lounge, Matchday Drive) plus eigene Musik. Im Live-Spiel pausiert das Radio automatisch und läuft danach weiter. Mit „–“ lässt es sich zu einem kleinen Knopf verkleinern',

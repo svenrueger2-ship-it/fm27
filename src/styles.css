@@ -1723,3 +1723,5 @@ input[type=range] { accent-color: var(--acc); }
 .set-h { margin: 1.1rem 0 .3rem; color: var(--text); font-size: .95rem; }
 .s-pack .set-row small { word-break: break-all; }
 .page { padding-bottom: 5.5rem; } /* room for the radio */
+/* v9.0.3: expanded navigation rail is (almost) opaque so the content behind it no longer shows through */
+.rail:hover, .rail.pinned { background: rgba(11,10,19,.97); backdrop-filter: blur(18px) saturate(130%); -webkit-backdrop-filter: blur(18px) saturate(130%); border-right-color: rgba(255,255,255,.1); }
