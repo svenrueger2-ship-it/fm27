@@ -184,6 +184,7 @@ function sellerVerdict(world, seller, p, fee, rng) {
 }
 
 function aiDeal(world, rng, buyer, need, hot) {
+  if (buyer.squad.length >= 30) return false; // v12.0.2: no hoarding – big squads have to sell first
   const targets = findTargets(world, rng, buyer, need);
   for (const t of targets) {
     const p = t.p, seller = p.clubId ? world.clubs[p.clubId] : null;
@@ -202,7 +203,7 @@ function aiDeal(world, rng, buyer, need, hot) {
           const winner = canMatch && rng.chance(0.5 + (buyer.rep - rival.rep) * 0.02) ? buyer : rival;
           const finalFee = winner === buyer ? Math.round((rivalFee * 1.05) / 1e5) * 1e5 : rivalFee;
           const d = contractDemand(world, p, winner);
-          if (finalFee > transferAvail(winner) || !wageRoom(world, winner, d.wage)) continue; // v7.0.6: no deals beyond the budget
+          if (finalFee > transferAvail(winner) || !wageRoom(world, winner, d.wage) || winner.squad.length >= 30) continue; // v7.0.6: no deals beyond the budget
           executeTransfer(world, p, seller, winner, finalFee, d.wage, rng.int(d.minY, d.maxY));
           reportDeal(world, `🔥 Bieterwettkampf um ${p.firstName} ${p.lastName}: ${winner.name} setzt sich gegen ${(winner === buyer ? rival : buyer).name} durch – ${money(finalFee)} an ${seller.short}.`, [winner, seller, buyer, rival]);
           return true;
@@ -231,7 +232,7 @@ function aiSurplus(world, rng, club) {
   const ps = club.squad.map((id) => world.players[id]).sort((a, b) => a.ovr - b.ovr);
   const T = world.transfer;
   if (club.squad.length > 27) {
-    const p = ps.find((q) => !q.loan && q.age >= 27 && !T.listed.includes(q.id));
+    const p = ps.find((q) => !q.loan && q.age >= 27 && !T.listed.includes(q.id)) || (club.squad.length > 30 && ps.find((q) => !q.loan && !T.listed.includes(q.id)));
     if (p) { T.listed.push(p.id); club.ai.listed.push(p.id); }
   }
   const P = PHILOSOPHIES[club.ai.philosophy];

@@ -451,6 +451,14 @@ export function seasonTransfers(world, rng) {
       const d = contractDemand(world, fa, club);
       executeTransfer(world, fa, null, club, 0, d.wage, rng.int(d.minY, d.maxY));
     }
+    // v12.0.2: a club over its wage budget still needs a playable squad – sign the cheapest free agents down to 18
+    guard = 0;
+    while (club.squad.length < 18 && guard++ < 6) {
+      const cap = club.rep * 0.45 + 58;
+      const fa = world.freeAgents.map((id) => world.players[id]).filter((p) => p && genderOk(club, p) && p.ovr <= cap && !p.preContract).sort((a, b) => a.wage - b.wage)[0];
+      if (!fa) break;
+      executeTransfer(world, fa, null, club, 0, Math.max(1000, Math.round(contractDemand(world, fa, club).wage * 0.7 / 1000) * 1000), 1);
+    }
   }
   // v2.9: the user's squad must never be unplayable after expiring contracts / retirements:
   // below 16 players the U19 talents move up first, then cheap free agents are signed as cover

@@ -2176,3 +2176,5 @@ html.mobile .tl-right { background: rgb(14,12,26); }
 }
 .match-poster { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .mp-side { min-width: 0; }
 @media (orientation: landscape) and (max-height: 600px) { html.mobile .next-match .mp-star .portrait { width: 84px !important; height: 84px !important; } html.mobile .next-match .match-poster { min-height: 150px; padding: 10px 12px; } }
+/* v12.0.2 */
+.sb-sh { flex-wrap: wrap; gap: .2rem .5rem; min-width: 0; } .sb-in { min-width: 0; } .sb-sh .stars { white-space: nowrap; letter-spacing: 1px; }

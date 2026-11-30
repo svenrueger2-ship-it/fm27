@@ -105,9 +105,9 @@ export function weeklyAgents(world, rng) {
   if (world.week % 2 === 0) {
     for (const id of me.squad.slice()) {
       const p = world.players[id];
-      if (!p?.releaseClause || p.loan) continue;
+      if (!p?.releaseClause || p.loan || me.squad.length <= 18) continue; // v12.0.2: never strip the squad below 18
       if (!(world.week < 6 || (world.week >= 17 && world.week <= 20))) continue; // only in transfer windows
-      const buyer = Object.values(world.clubs).filter((c) => c.id !== me.id && c.ai && c.rep > me.rep && c.budget * 0.8 >= p.releaseClause && c.rep * 0.45 + 58 >= p.ovr).sort((a, b) => b.rep - a.rep)[0];
+      const buyer = Object.values(world.clubs).filter((c) => c.id !== me.id && c.ai && c.squad.length < 30 && c.rep > me.rep && c.budget * 0.8 >= p.releaseClause && c.rep * 0.45 + 58 >= p.ovr).sort((a, b) => b.rep - a.rep)[0];
       if (!buyer || !rng.chance(clamp(p.value / p.releaseClause - 0.6, 0, 0.6))) continue;
       const fee = p.releaseClause;
       executeTransfer(world, p, me, buyer, fee, Math.round(p.wage * 1.3 / 1000) * 1000, 4);

@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.2', date: '30.11.2026', title: 'Bugfix-Update',
+    neu: [],
+    verbessert: ['KI-Vereine verkaufen bei über 30 Spielern zuerst, bevor sie neue Spieler holen'],
+    behoben: ['KI-Vereine horteten Spieler – große Klubs kamen auf über 45 Spieler im Kader', 'Vereine über ihrem Gehaltsbudget blieben nach Vertragsabläufen mit unter 16 Spielern stehen – sie verpflichten jetzt günstige vereinslose Spieler bis 18', 'Ausstiegsklauseln konnten deinen Kader unter 16 Spieler drücken – unter 19 Spielern greift jetzt keine Klausel mehr', 'Stab: Beim Spielanalysten stand „undefined“ statt einer Beschreibung', 'Campus: Die Ausbaustufen-Punkte ragten auf dem Handy aus der Karte', 'WM-Bildschirme stürzten ab, wenn man sie außerhalb des Turniermodus öffnete'],
+    geplant: [] },
   { version: '12.0.1', date: '30.11.2026', title: 'Handy-Optimierung',
     neu: [],
     verbessert: ['Radio startet auf dem Handy klein unten rechts und verdeckt keine Inhalte mehr', 'Text-Live passt auf dem Handy komplett auf einen Bildschirm: Spielfeld, Statistik, Momentum, Live-Noten, Ticker und Steuerung', 'Wochenrückblick, Spielervergleich, Statistik-Zentrale, Spieler des Spiels und Trophäenschrank sind für Handys kompakter', 'Mehr Leistung auf Android: aufwendige Unschärfe-Effekte sind auf dem Handy aus', 'Benachrichtigungen erscheinen auf dem Handy oben rechts statt über Fenstern', 'Fenster lassen sich auf kleinen Bildschirmen scrollen', 'Navigationsleiste lässt sich bis zum letzten Eintrag scrollen'],

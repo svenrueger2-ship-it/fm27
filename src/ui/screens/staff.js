@@ -31,7 +31,7 @@ export function staffScreen(app, el) {
       </div>
       <div class="card"><h3>👥 Dein Stab · ${money(staffWages(w))} pro Saison</h3>
         <div class="staff-grid">${Object.entries(S.members).map(([r, m]) => `<div class="staff-card"><small class="muted">${ROLES[r]}</small><b>${esc(m.name)}</b><span class="stars">${stars(m.quality)}</span>
-          <small>${{ assistant: 'Bessere Vorschläge für Aufstellung, Training und Verträge', physio: 'Verletzungen heilen schneller', youth: 'U19-Talente entwickeln sich schneller', scout: 'Scouts arbeiten schneller und genauer' }[r]}</small>
+          <small>${{ assistant: 'Bessere Vorschläge für Aufstellung, Training und Verträge', physio: 'Verletzungen heilen schneller', youth: 'U19-Talente entwickeln sich schneller', scout: 'Scouts arbeiten schneller und genauer', analyst: 'Findet genauere Schwachstellen in der Gegneranalyse' }[r] || ''}</small>
           <small class="muted">${money(m.wage)}/Saison</small>${m.quality < 5 ? `<button class="btn sm" data-hire="${r}">Ersetzen …</button>` : ''}</div>`).join('')}</div>
       </div></div>`;
     el.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { S.delegate[b.dataset.a] = b.dataset.m; draw(); }));

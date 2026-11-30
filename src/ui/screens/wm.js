@@ -40,6 +40,7 @@ const resLine = (m) => `<p class="wm-res">${logo(m.h, 18)} ${esc(nm(m.h))} <b>${
 
 /** Hub: next match, own group, own results, actions. */
 export function wmScreen(app, el) {
+  if (!app.world?.wm) { app.go('home'); return; } // v12.0.2: only reachable in the tournament mode
   const w = app.world, W = w.wm, me = W.nat;
   const f = userFixtureWM(w);
   const played = f && isPlayed(w, f);
@@ -67,6 +68,7 @@ export function wmScreen(app, el) {
 }
 
 export function wmGroupsScreen(app, el) {
+  if (!app.world?.wm) { app.go('home'); return; } // v12.0.2: only reachable in the tournament mode
   const w = app.world, W = w.wm;
   const roundRes = W.round <= 3 ? Object.values(W.groups).flatMap((G) => G.games) : [];
   el.innerHTML = `<div class="page"><div class="page-head"><h2>Gruppen</h2><span class="chip">${esc(WM_ROUNDS[Math.min(W.round, 7)])}</span></div>
@@ -76,6 +78,7 @@ export function wmGroupsScreen(app, el) {
 }
 
 export function wmKoScreen(app, el) {
+  if (!app.world?.wm) { app.go('home'); return; } // v12.0.2: only reachable in the tournament mode
   const w = app.world, W = w.wm;
   el.innerHTML = `<div class="page"><div class="page-head"><h2>K.-o.-Runde</h2></div>
     ${W.ko.length ? `<div class="wm-bracket">${W.ko.map((k) => `<div class="wm-col"><h4>${esc(k.name)}</h4>${k.ties.map((t) => `<div class="wm-tie ${t.h === W.nat || t.a === W.nat ? 'me' : ''}"><span class="${t.winner === t.h ? 'win' : ''}">${logo(t.h, 18)} ${esc(t.h)}</span><b>${t.winner ? `${t.hg}:${t.ag}` : '–'}</b><span class="${t.winner === t.a ? 'win' : ''}">${esc(t.a)} ${logo(t.a, 18)}</span>${t.note ? `<small>${esc(t.note)}</small>` : ''}</div>`).join('')}</div>`).join('')}
@@ -84,6 +87,7 @@ export function wmKoScreen(app, el) {
 }
 
 export function wmSquadScreen(app, el) {
+  if (!app.world?.wm) { app.go('home'); return; } // v12.0.2: only reachable in the tournament mode
   const w = app.world, W = w.wm, club = app.club;
   const sq = club.squad.map((id) => w.players[id]).filter(Boolean).sort((a, b) => (POSITIONS[a.pos]?.order ?? 0) - (POSITIONS[b.pos]?.order ?? 0) || b.ovr - a.ovr);
   // the rest of the nation's players in the game – can be nominated instead
