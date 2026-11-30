@@ -2178,3 +2178,38 @@ html.mobile .tl-right { background: rgb(14,12,26); }
 @media (orientation: landscape) and (max-height: 600px) { html.mobile .next-match .mp-star .portrait { width: 84px !important; height: 84px !important; } html.mobile .next-match .match-poster { min-height: 150px; padding: 10px 12px; } }
 /* v12.0.2 */
 .sb-sh { flex-wrap: wrap; gap: .2rem .5rem; min-width: 0; } .sb-in { min-width: 0; } .sb-sh .stars { white-space: nowrap; letter-spacing: 1px; }
+
+/* ===================== v12.0.3 – Android: Buttons, Bilder, Spalten ===================== */
+/* Spielerfotos behalten immer ihre eigene Größe (wurden von „span { flex: 1 }“-Regeln breitgezogen) */
+.portrait, .pface { flex: 0 0 auto !important; }
+.lh-tr > span:not(.portrait) { flex: 1; }
+@media (orientation: landscape) and (max-height: 600px) {
+  /* Buttons: nie zusammenquetschen, Text bleibt einzeilig */
+  html.mobile .btn { white-space: nowrap; flex-shrink: 0; }
+  html.mobile .facility:has(> .ic):has(> .btn) { grid-template-columns: auto minmax(0, 1fr); }
+  html.mobile .facility:not(:has(> .ic)):has(> .btn) { grid-template-columns: minmax(0, 1fr); }
+  html.mobile .facility > .btn { grid-column: 1 / -1; justify-self: start; min-width: max-content; }
+  /* Zeitung: Spalten statt drei schmaler Streifen */
+  html.mobile .paper-cols { grid-template-columns: 1fr 1fr; }
+  html.mobile .paper-cols article h3 { font-size: 15px; }
+  html.mobile .np-teaser.has-ph:not(.big) .press-photo { flex: 0 0 64px; width: 64px; }
+  /* Akademie: Stufen nur mit Nummer, Name der aktuellen Stufe */
+  html.mobile .ac-lvl small { display: none; }
+  html.mobile .ac-lvl .on:not(:has(+ .on)) small { display: block; }
+  html.mobile .kv { flex-wrap: wrap; gap: .2rem .6rem; } html.mobile .kv label.sw { white-space: nowrap; }
+  /* Liga-Zentrale: Torjäger-Bild bleibt im Kopfbereich */
+  html.mobile .lh-hero { min-height: 190px; padding: 14px 16px 0; }
+  html.mobile .lh-star .portrait { width: 120px !important; height: 120px !important; }
+  html.mobile .lh-txt h2 { font-size: 1.3rem; }
+  /* Kennzahlen nicht abschneiden */
+  html.mobile .kpis small { letter-spacing: 0 !important; text-overflow: clip !important; overflow: visible !important; font-size: .6rem !important; }
+  html.mobile .btn:has(small, br, b + span, div) { white-space: normal; }
+  /* Radio-Symbol unten links über der Navigationsleiste statt über Inhalten */
+  html.mobile .radio.mini { left: 14px; right: auto; bottom: 8px; }
+}
+/* v12.0.3: das Torjäger-Foto im Liga-Kopf wurde von der Namens-Plakette-Regel verschoben und abgeschnitten */
+.lh-star > .portrait { position: relative !important; left: auto !important; bottom: auto !important; transform: none !important; padding: 0 !important; }
+@media (orientation: landscape) and (max-height: 600px) {
+  html.mobile .card > b[style*="font-size:2rem"] { font-size: 1.45rem !important; white-space: nowrap; }
+  html.mobile .lh-star { margin-right: 0; }
+}

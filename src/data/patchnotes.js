@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.3', date: '30.11.2026', title: 'Android-Darstellung',
+    neu: [],
+    verbessert: ['Buttons auf dem Handy werden nicht mehr zusammengequetscht – zu lange Buttons rutschen in eine eigene Zeile', 'Zeitung auf dem Handy: Schlagzeilen in zwei lesbaren Spalten statt drei schmalen Streifen', 'Akademie: Ausbaustufen auf dem Handy übersichtlich – Nummern plus Name der aktuellen Stufe', 'Radio-Symbol sitzt auf dem Handy unten links über der Navigation statt über Inhalten', 'Kontostand und Kennzahlen werden auf dem Handy nicht mehr umgebrochen oder abgeschnitten'],
+    behoben: ['Finanzen: Sponsor-Buttons waren auf „Ve…“ abgeschnitten, Ausbau-Buttons ragten aus der Karte', 'Spielerfotos wurden in manchen Listen breitgezogen (z. B. teuerste Transfers)', 'Liga-Zentrale: Das Torjäger-Foto im Kopfbereich war verschoben und abgeschnitten', 'Jugendturniere: „Teilnehmen“ überlappte den Text'],
+    geplant: [] },
   { version: '12.0.2', date: '30.11.2026', title: 'Bugfix-Update',
     neu: [],
     verbessert: ['KI-Vereine verkaufen bei über 30 Spielern zuerst, bevor sie neue Spieler holen'],
