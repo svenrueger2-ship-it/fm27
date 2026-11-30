@@ -19,6 +19,7 @@ let lastHtml = '';
 function render() {
   if (!el) return;
   const st = musicState(), S = app.settings;
+  if (S.radioMini == null && document.documentElement.classList.contains('mobile')) S.radioMini = true; // v12.0.1: on phones the radio starts small
   el.classList.toggle('mini', !!S.radioMini);
   el.classList.toggle('on', st.playing);
   const html = S.radioMini

@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.1', date: '30.11.2026', title: 'Handy-Optimierung',
+    neu: [],
+    verbessert: ['Radio startet auf dem Handy klein unten rechts und verdeckt keine Inhalte mehr', 'Text-Live passt auf dem Handy komplett auf einen Bildschirm: Spielfeld, Statistik, Momentum, Live-Noten, Ticker und Steuerung', 'Wochenrückblick, Spielervergleich, Statistik-Zentrale, Spieler des Spiels und Trophäenschrank sind für Handys kompakter', 'Mehr Leistung auf Android: aufwendige Unschärfe-Effekte sind auf dem Handy aus', 'Benachrichtigungen erscheinen auf dem Handy oben rechts statt über Fenstern', 'Fenster lassen sich auf kleinen Bildschirmen scrollen', 'Navigationsleiste lässt sich bis zum letzten Eintrag scrollen'],
+    behoben: ['Kader: Die Karten-Legende erzeugte eine große leere Fläche über den Spielerkarten', 'Medien: Die Zeitung ragte auf dem Handy über den rechten Rand', 'Vereinspolitik: Antrags-Buttons ragten aus der Karte', 'Kopfleiste war auf dem Handy durchsichtig – Text schien beim Scrollen durch', 'Nächstes Spiel: Gegner-Karte wurde auf schmalen Bildschirmen abgeschnitten', 'Wochenrückblick zeigt am 1. Spieltag „Saisonstart“ statt einer Platzveränderung'],
+    geplant: [] },
   { version: '12.0.0', date: '29.11.2026', title: 'Das große Analyse-Update',
     neu: ['Wochenrückblick nach jeder Woche: Ergebnis, Tabellenbewegung, Mini-Tabelle, alle Spiele des Spieltags, Verletzungen, Kontostand, Schlagzeile und nächster Gegner', 'Spielervergleich: im Spielerprofil auf „Vergleichen“ – überlagertes Radar, alle Attribute im Duell, Vertrag und Saisonzahlen, Suche nach jedem Spieler', 'Statistik-Zentrale in der Liga: Scorerpunkte, Vorlagen, beste Ø Note, Gelbe Karten plus Heim-, Auswärts- und Formtabelle und Liga-Kennzahlen', 'Text-Live: Momentum-Kurve über das ganze Spiel mit Tor-Markierungen', 'Text-Live: Live-Noten der vier besten Spieler auf dem Platz', 'Spieler des Spiels mit Foto, Note, Toren, Vorlagen und Tacklings im Spielbericht'],
     verbessert: ['Text-Live aufgeräumt: kompaktere Statistikleiste, Noten über dem Ticker, nichts verdeckt die Steuerung mehr', 'Wochenrückblick lässt sich in den Einstellungen abschalten'],

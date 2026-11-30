@@ -27,7 +27,7 @@ export function showWeekRecap(app, snap) {
   const rank = t.findIndex((r) => r.id === club.id) + 1;
   const row = t[rank - 1] || {};
   const my = round.find((m) => m.h === club.id || m.a === club.id);
-  const delta = snap.rank - rank;
+  const delta = snap.week === 0 ? 0 : snap.rank - rank, first = snap.week === 0;
   let res = '';
   if (my) {
     const home = my.h === club.id, gf = home ? my.hg : my.ag, ga = home ? my.ag : my.hg;
@@ -47,7 +47,7 @@ export function showWeekRecap(app, snap) {
   const m = modal(`<div class="wrecap" style="--c1:${club.colors.primary}">
     <div class="wr-head"><small>📅 Wochenrückblick · ${snap.week + 1}. Spieltag ${esc(L.name)}</small><h3>Deine Woche in 30 Sekunden</h3></div>
     <div class="wr-top">${res}
-      <div class="wr-rank"><small>Tabellenplatz</small><b>${rank}.</b><span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : '● gehalten'}</span><small>${row.pts} Punkte · ${row.gf}:${row.ga}</small></div>
+      <div class="wr-rank"><small>Tabellenplatz</small><b>${rank}.</b><span class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${delta > 0 ? `▲ ${delta}` : delta < 0 ? `▼ ${-delta}` : first ? '🏁 Saisonstart' : '● gehalten'}</span><small>${row.pts} Punkte · ${row.gf}:${row.ga}</small></div>
       <div class="wr-mini">${mini.map((r, i) => `<div class="${r.id === club.id ? 'me' : ''}"><i>${lo + i + 1}</i>${crest(w.clubs[r.id], 16)}<span>${esc(w.clubs[r.id].short)}</span><b>${r.pts}</b></div>`).join('')}</div></div>
     <div class="wr-grid">
       <div class="wr-box"><h4>⚽ Der Spieltag</h4><div class="wr-round">${round.slice(0, 9).map((x) => `<div class="${x === my ? 'me' : ''}">${crest(w.clubs[x.h], 16)}<span>${esc(w.clubs[x.h].short)}</span><b>${x.hg}:${x.ag}</b><span>${esc(w.clubs[x.a].short)}</span>${crest(w.clubs[x.a], 16)}</div>`).join('')}</div><small class="muted">${scorers} Tore in ${round.length} Spielen</small></div>
