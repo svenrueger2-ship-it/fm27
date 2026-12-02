@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.5', date: '02.12.2026', title: 'Flüssigeres Live-Spiel auf dem Handy',
+    neu: ['Auto-Leistung im 3D-Spiel: Fällt die Bildrate, senkt das Spiel die Details automatisch Schritt für Schritt (Leuchteffekte, Auflösung, Schatten)'],
+    verbessert: ['Publikum auf dem Handy deutlich leichter: einfachere Fan-Modelle und weniger Fans – rund 75 % weniger Grafiklast pro Bild', 'Auflösung im 3D-Spiel auf Handys an die Bildschirmdichte angepasst (weniger Pixel bei kaum sichtbarem Unterschied)', 'Handys starten im 3D-Spiel einmalig mit Grafik „Mittel“ – „Hoch“ und „Ultra“ lassen sich in den Einstellungen weiter wählen'],
+    behoben: ['Das Live-Spiel ruckelte auf vielen Handys, weil das Stadionpublikum über 2 Millionen Dreiecke pro Bild zeichnete'],
+    geplant: [] },
   { version: '12.0.4', date: '02.12.2026', title: 'Startseite auf dem Handy',
     neu: [],
     verbessert: ['Radio startet auf dem Handy immer klein und klappt sich nach 7 Sekunden von selbst wieder ein'],

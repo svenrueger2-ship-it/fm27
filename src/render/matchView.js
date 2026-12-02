@@ -16,14 +16,14 @@ import { SIM_DT, BALL_R, HALF_L } from '../match/constants.js';
 
 import { IS_MOBILE } from '../core/device.js';
 // phones have a ~3x screen: render at a fraction of it, the HUD stays sharp anyway
-const PIXEL_RATIO = IS_MOBILE ? { niedrig: 1.25, mittel: 1.75, hoch: 2.25, ultra: 3 } : { niedrig: 0.75, mittel: 1, hoch: 1.5, ultra: 2 };
+const PIXEL_RATIO = IS_MOBILE ? { niedrig: 1, mittel: 1.35, hoch: 1.75, ultra: 2.5 } : { niedrig: 0.75, mittel: 1, hoch: 1.5, ultra: 2 };
 const REC_DT = 1 / 30;
 const REC_LEN = 300; // 10 s of simulated play
 
 export class MatchView {
   constructor(container, engine, { quality = 'mittel', speed = 1, camera = 'tv', tod = 'nacht', weather = 'klar', intro = true, onFrame, onReplay, audio = null, replays = true } = {}) {
     this.replaysOn = replays;
-    this.container = container;
+    this.container = container; if (window.__perfDbg) window.__mv = this;
     this.engine = engine;
     this.quality = quality;
     this.speed = speed;
@@ -276,6 +276,24 @@ export class MatchView {
     this.ownerRing.visible = false; this.selRing.visible = false;
   }
 
+  // v12.0.5 automatic performance: when the frame rate stays low, detail is reduced step by step
+  // (bloom → resolution → shadows → crowd animation → resolution floor). Never goes back up during a match.
+  autoPerf() {
+    if (this.intro || this.paused || this.replay || document.hidden) { this.slowFor = 0; if (window.__perfDbg) console.info('[FM27] perf skip', !!this.intro, !!this.paused, !!this.replay, document.hidden); return; }
+    const target = IS_MOBILE ? 40 : 45;
+    if (this.fps >= target) { this.slowFor = 0; return; }
+    if ((this.slowFor = (this.slowFor || 0) + 1) < 4) return; // ~2 s below target
+    this.slowFor = 0;
+    const r = this.renderer, pr = r.getPixelRatio();
+    this.perfStep = (this.perfStep || 0) + 1;
+    if (this.composer) { this.composer = null; }
+    else if (pr > 1.05) { r.setPixelRatio(Math.max(1, pr * 0.8)); r.setSize(this.container.clientWidth, this.container.clientHeight, false); }
+    else if (r.shadowMap.enabled) { r.shadowMap.enabled = false; this.scene.traverse((o) => { if (o.isLight) o.castShadow = false; if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); }); }
+    else if (pr > 0.75) { r.setPixelRatio(Math.max(0.7, pr * 0.85)); r.setSize(this.container.clientWidth, this.container.clientHeight, false); }
+    else return;
+    console.info('[FM27] Auto-Leistung Stufe', this.perfStep, 'fps', this.fps, 'pixelRatio', r.getPixelRatio().toFixed(2));
+  }
+
   // ---------------------------------------------------------------- main loop
   loop(now) {
     this.raf = requestAnimationFrame(this.loop);
@@ -318,7 +336,7 @@ export class MatchView {
     this.rig.update(dt, E);
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     this.frameCount++; this.fpsTime += dt;
-    if (this.fpsTime > 0.5) { this.fps = Math.round(this.frameCount / this.fpsTime); this.frameCount = 0; this.fpsTime = 0; }
+    if (this.fpsTime > 0.5) { this.fps = Math.round(this.frameCount / this.fpsTime); this.frameCount = 0; this.fpsTime = 0; this.autoPerf(); }
     this.onFrame?.(this);
   }
 

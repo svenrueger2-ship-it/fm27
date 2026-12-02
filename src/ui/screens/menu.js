@@ -364,7 +364,7 @@ function settingsForm(app, tab = app.setTab || 'anzeige') {
       ${tog('s-acht', 'Meldungen für Erfolge & Level-Ups', '', s.achToasts !== false)}`,
     spiel3d: () => `
       ${IS_MOBILE ? '' : sel('s-eng', '3D-Engine', 'Unity/Unreal: neue Grafik & Spieler-KI (Beta). Unreal nur in der Windows-App, einmalig auf dem PC bauen', ['unity', 'unreal'].includes(s.engine3d) ? s.engine3d : 'klassisch', [['klassisch', 'Klassisch (Three.js)'], ['unity', 'Unity (Beta)'], ...(window.bakusa?.unrealPlay ? [['unreal', 'Unreal Engine 5 (Windows, Beta)']] : [])])}
-      ${sel('s-q', 'Grafikqualität', 'Auf schwächeren PCs „Niedrig“ oder „Mittel“', s.quality, [['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['ultra', 'Ultra']])}
+      ${sel('s-q', 'Grafikqualität', 'Auf Handys und schwächeren PCs „Mittel“ oder „Niedrig“ – ruckelt es im Spiel, senkt das Spiel die Details automatisch', s.quality, [['niedrig', 'Niedrig'], ['mittel', 'Mittel'], ['hoch', 'Hoch'], ['ultra', 'Ultra']])}
       ${sel('s-sp', 'Standard-Spielgeschwindigkeit', '', s.speed, [[1, '1x'], [2, '2x'], [4, '4x'], [8, '8x'], ['highlights', 'Nur Highlights']])}
       ${sel('s-cam', 'Standard-Kamera', '', s.camera, CAMERA_MODES)}
       ${tog('s-rep', 'Wiederholungen nach Toren', 'Multi-Kamera-Replay nach jedem Treffer', s.replays !== false)}

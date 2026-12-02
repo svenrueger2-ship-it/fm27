@@ -1,6 +1,7 @@
 // 3D stadium: pitch with markings, goals with nets, flags, ad boards, stands with instanced crowd,
 // roofs, floodlights, dugouts, technical areas and tunnel. Size scales with stadium capacity.
 import * as THREE from 'three';
+import { IS_MOBILE } from '../core/device.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HALF_L, HALF_W, GOAL_HW, GOAL_H, GOAL_D, PEN_D, PEN_HW, SIX_D, SIX_HW, PEN_SPOT, CIRCLE_R } from '../match/constants.js';
 import { SPONSORS } from '../data/leagues.js';
@@ -273,7 +274,8 @@ export function buildStadium(scene, opts = {}) {
   stands.forEach((st, si) => { st.idx = si; });
   let seatEstimate = 0;
   stands.forEach((st) => { const S = layout.stands[st.idx]; for (let t = 0; t < S.tiers; t++) seatEstimate += rows3D(S, t) * (st.len + t * 12) / 0.55; });
-  const maxFans = { niedrig: 7000, mittel: 16000, hoch: 28000, ultra: 42000 }[quality] ?? 16000;
+  // v12.0.5: phones get fewer and simpler fans – the crowd was ~95 % of all triangles (2.2 million on 'mittel')
+  const maxFans = (IS_MOBILE ? { niedrig: 3500, mittel: 8000, hoch: 12000, ultra: 18000 } : { niedrig: 7000, mittel: 16000, hoch: 28000, ultra: 42000 })[quality] ?? 16000;
   const density = Math.min(crowdScale, maxFans / Math.max(1, seatEstimate));
   for (const st of stands) {
     const g = new THREE.Group();
@@ -441,10 +443,11 @@ export function buildStadium(scene, opts = {}) {
       partG.push(n);
     };
     // ~350 vertices per fan: legs, torso, head (hair = top of the head), arms with forearm skin
+    const lite = IS_MOBILE; // phones: ~60 instead of ~112 triangles per fan, same silhouette from the TV camera
     const legs = new THREE.BoxGeometry(0.32, 0.46, 0.2); legs.translate(0, 0.23, 0.02); addPart(legs, 2);
-    const torso = new THREE.CylinderGeometry(0.2, 0.16, 0.52, 6); torso.scale(1, 1, 0.68); torso.translate(0, 0.72, 0); addPart(torso, 0);
-    const head = new THREE.SphereGeometry(0.11, 6, 4); head.scale(0.92, 1.12, 1); head.translate(0, 1.1, 0.01); addPart(head, 1);
-    for (const sx of [-1, 1]) { const arm = new THREE.BoxGeometry(0.085, 0.48, 0.09, 1, 2, 1); arm.translate(sx * 0.235, 0.72, 0); addPart(arm, 3, sx); }
+    const torso = new THREE.CylinderGeometry(0.2, 0.16, 0.52, lite ? 4 : 6, 1, lite); torso.scale(1, 1, 0.68); if (lite) torso.rotateY(Math.PI / 4); torso.translate(0, 0.72, 0); addPart(torso, 0);
+    const head = lite ? new THREE.OctahedronGeometry(0.115, 0) : new THREE.SphereGeometry(0.11, 6, 4); head.scale(0.92, 1.12, 1); head.translate(0, 1.1, 0.01); addPart(head, 1);
+    for (const sx of [-1, 1]) { const arm = new THREE.BoxGeometry(0.085, 0.48, 0.09, 1, lite ? 1 : 2, 1); arm.translate(sx * 0.235, 0.72, 0); addPart(arm, 3, sx); }
     const fanGeo = mergeGeometries(partG);
     const n = crowdPositions.length;
     const aPhase = new Float32Array(n), aSkin = new Float32Array(n * 3), aHair = new Float32Array(n * 3), aMode = new Float32Array(n * 2);
