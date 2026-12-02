@@ -2213,3 +2213,15 @@ html.mobile .tl-right { background: rgb(14,12,26); }
   html.mobile .card > b[style*="font-size:2rem"] { font-size: 1.45rem !important; white-space: nowrap; }
   html.mobile .lh-star { margin-right: 0; }
 }
+/* v12.0.4: Vereinswappen auf dem Spielplakat verdeckten auf schmalen Karten die Gesichter – jetzt als Abzeichen auf dem Trikot */
+.next-match .mp-crest { position: relative; top: auto; left: auto !important; right: auto !important; margin: -26px auto 2px; z-index: 2; }
+.next-match .mp-crest img, .next-match .mp-crest svg, .next-match .mp-crest .crest { width: 36px !important; height: 36px !important; }
+.next-match .mp-side { display: flex; flex-direction: column; align-items: center; }
+html.mobile .mp-crest { position: relative; top: auto; left: auto !important; right: auto !important; margin: -22px auto 2px; z-index: 2; }
+html.mobile .mp-crest img, html.mobile .mp-crest svg, html.mobile .mp-crest .crest { width: 32px !important; height: 32px !important; }
+html.mobile .mp-side { display: flex; flex-direction: column; align-items: center; }
+/* v12.0.4: Transfer-/Award-Karten passen auf Handys komplett in den Bildschirm (Schließen-Button war unsichtbar) */
+@media (max-height: 640px) { .reveal-card { zoom: .8; } }
+@media (max-height: 500px) { .reveal-card { zoom: .68; } }
+@media (max-height: 400px) { .reveal-card { zoom: .58; } }
+.reveal-wrap { overflow-y: auto; }

@@ -15,11 +15,14 @@ const ICON = {
 const vol = () => app.settings.musicVol ?? 0.35;
 const save = () => saveSettings(app.settings);
 
-let lastHtml = '';
+let lastHtml = '', mobStarted = false, autoMini = 0;
 function render() {
   if (!el) return;
   const st = musicState(), S = app.settings;
-  if (S.radioMini == null && document.documentElement.classList.contains('mobile')) S.radioMini = true; // v12.0.1: on phones the radio starts small
+  const mob = document.documentElement.classList.contains('mobile');
+  if (mob && !mobStarted) { mobStarted = true; S.radioMini = true; } // v12.0.4: on phones the radio always starts small
+  clearTimeout(autoMini);
+  if (mob && !S.radioMini) autoMini = setTimeout(() => { app.settings.radioMini = true; save(); render(); place(); }, 7000); // …and folds itself away again
   el.classList.toggle('mini', !!S.radioMini);
   el.classList.toggle('on', st.playing);
   const html = S.radioMini
