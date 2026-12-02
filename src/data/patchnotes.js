@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.4', date: '02.12.2026', title: 'Startseite auf dem Handy',
+    neu: [],
+    verbessert: ['Radio startet auf dem Handy immer klein und klappt sich nach 7 Sekunden von selbst wieder ein'],
+    behoben: ['Nächstes Spiel: Die Vereinswappen lagen über den Gesichtern der Spieler – jetzt als Abzeichen auf dem Trikot', 'Das aufgeklappte Radio verdeckte auf dem Handy die Karten der Startseite', 'Transfer- und Award-Karten waren auf dem Handy höher als der Bildschirm – der Schließen-Button war nicht zu sehen'],
+    geplant: [] },
   { version: '12.0.3', date: '30.11.2026', title: 'Android-Darstellung',
     neu: [],
     verbessert: ['Buttons auf dem Handy werden nicht mehr zusammengequetscht – zu lange Buttons rutschen in eine eigene Zeile', 'Zeitung auf dem Handy: Schlagzeilen in zwei lesbaren Spalten statt drei schmalen Streifen', 'Akademie: Ausbaustufen auf dem Handy übersichtlich – Nummern plus Name der aktuellen Stufe', 'Radio-Symbol sitzt auf dem Handy unten links über der Navigation statt über Inhalten', 'Kontostand und Kennzahlen werden auf dem Handy nicht mehr umgebrochen oder abgeschnitten'],
