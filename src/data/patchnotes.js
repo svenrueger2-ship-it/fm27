@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.8', date: '04.12.2026', title: 'Alpha-Patch: Unreal Engine 5',
+    neu: [],
+    verbessert: ['Unreal-3D (Alpha): Die TV-Kamera steht jetzt vor dem Tribünendach und zeigt mehr vom Stadion – Spielfeld, Spieler und Ball sind zu sehen', 'Unreal-3D (Alpha): Weichere Schatten durch funktionierendes Himmelslicht, ruhigere Belichtung, mehr Kontrast im TV-Look, keine Bewegungsunschärfe', 'Unreal-3D (Alpha): Weite Kamera [C] ebenfalls vor das Dach versetzt', 'Unreal-Client lässt sich jetzt auch mit Unreal Engine 5.6 bis 5.8 bauen'],
+    behoben: ['Unreal-3D: Im Spielfenster war nur eine graue Fläche mit Anzeigetafel zu sehen – die Kamera stand im Tribünendach', 'Unreal-3D: Die beiden Hintertor-Tribünen standen verdreht im Strafraum und verdeckten Tor und Torwart (graue/schwarze Fläche)', 'Unreal-3D: Schatten auf dem Rasen waren komplett schwarz', 'Unreal-Bau brach mit neueren Engine-Versionen ab (Build-Einstellungen, Kommazahlen-Fehler im C++-Code)'],
+    geplant: ['Unreal-3D ist Alpha: Darstellung und Steuerung werden weiter verbessert'] },
   { version: '12.0.7', date: '03.12.2026', title: 'Bugfix-Update',
     neu: [],
     verbessert: ['KI-Vereine starten jede Saison mit mindestens zwei Torhütern – fehlt einer, rückt ein junger Torwart aus der eigenen Jugend auf', 'KI-Vereine verkaufen ihren vorletzten Torwart nicht mehr an andere KI-Vereine', 'Ist am Saisonende kein Torwart mehr bei dir unter Vertrag, wird ein vereinsloser Torwart als Notlösung für ein Jahr verpflichtet'],
