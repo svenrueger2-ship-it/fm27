@@ -163,6 +163,7 @@ function findTargets(world, rng, buyer, need) {
     if (!p || p.youthOf || p.loan || p.clubId === buyer.id || isHumanClub(world, p.clubId) || !genderOk(buyer, p)) return;
     if (!require_compat(need.pos, p.pos) || p.ovr < need.minOvr || p.ovr > cap) return;
     if (p.clubId && world.clubs[p.clubId].squad.length <= 20) return;
+    if (p.clubId && p.pos === 'TW' && world.clubs[p.clubId].squad.filter((id) => world.players[id]?.pos === 'TW').length <= 2) return; // v12.0.7: AI clubs keep two keepers
     const fee = p.clubId ? askingPrice(world, p, true) : 0;
     if (fee > budget) return;
     out.push({ p, fee, s: scoreTarget(world, buyer, p, need, fee) + rng.normal(0, 1.5) });

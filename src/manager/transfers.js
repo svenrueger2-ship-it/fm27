@@ -485,6 +485,16 @@ function userSeasonSquad(world) {
     me.lineup = null;
     if (me.squad.length > before) news(world, `⚠️ Notkader: Nur noch ${before} Spieler unter Vertrag – ${me.squad.length - before} Spieler (U19 und vereinslose Profis) wurden aufgefüllt. Verstärke dich auf dem Transfermarkt!`);
   }
+  // v12.0.7: without any goalkeeper under contract a field player had to go in goal – sign a free keeper as cover
+  if (me && !me.squad.some((id) => world.players[id]?.pos === 'TW')) {
+    const gk = world.freeAgents.map((id) => world.players[id]).filter((p) => p && p.pos === 'TW' && genderOk(me, p) && !p.preContract).sort((a, b) => b.ovr - a.ovr)[0];
+    if (gk) {
+      const d = contractDemand(world, gk, me);
+      executeTransfer(world, gk, null, me, 0, Math.round(d.wage * 0.8), 1);
+      me.lineup = null;
+      news(world, `⚠️ Kein Torwart mehr unter Vertrag – ${gk.firstName} ${gk.lastName} (${gk.ovr}) wurde ablösefrei als Notlösung für ein Jahr verpflichtet.`);
+    }
+  }
   world.transfer.listed = world.transfer.listed.filter((id) => world.players[id]?.clubId === world.userClubId);
   world.transfer.offers = [];
 }

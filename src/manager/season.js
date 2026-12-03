@@ -437,6 +437,7 @@ export function endSeason(world, rng) {
     club.lineup = null;
   }
   seasonTransfers(world, rng);
+  aiKeepers(world, rng);
   seasonCoaches(world, rng);
   // youth academy: U19 season, ageing and the new intake (they start in the U19, not in the pro squad)
   forEachHuman(world, (w, hi) => {
@@ -465,6 +466,23 @@ export function endSeason(world, rng) {
   (world.cupHistory ||= []).push({ season: world.season - 1, cups: summary.cups });
   createCups(world, rng, tables);
   return summary;
+}
+
+// v12.0.7: computer clubs always start a season with at least two goalkeepers. The free-agent pool runs out of
+// keepers after a few seasons, so a club without enough of them promotes a young keeper from its own youth.
+export function aiKeepers(world, rng) {
+  for (const club of Object.values(world.clubs)) {
+    if (isHumanClub(world, club.id)) continue;
+    const league = world.leagues.find((l) => l.id === club.leagueId);
+    let n = club.squad.filter((id) => world.players[id]?.pos === 'TW').length;
+    while (n < 2) {
+      const used = new Set(club.squad.map((id) => world.players[id]?.number));
+      const number = [1, 12, 22, 25, 30, 31, 33, 35, 40, 41, 44, 99].find((k) => !used.has(k)) ?? 0;
+      const y = generatePlayer(rng, world.nextPlayerId++, 'TW', Math.round(clamp(40 + club.rep * 0.3 + rng.normal(0, 4), 38, 78)), rng.int(17, 21), league?.country, club.rep);
+      y.clubId = club.id; y.number = number; y.contract = rng.int(2, 4); if (club.women) feminize(rng, y);
+      world.players[y.id] = y; club.squad.push(y.id); club.lineup = null; n++;
+    }
+  }
 }
 
 export function newRng(world) { return new RNG((world.seed + world.season * 1000 + world.week * 17 + Date.now()) >>> 0); }
