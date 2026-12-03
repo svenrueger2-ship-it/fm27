@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.7', date: '03.12.2026', title: 'Bugfix-Update',
+    neu: [],
+    verbessert: ['KI-Vereine starten jede Saison mit mindestens zwei Torhütern – fehlt einer, rückt ein junger Torwart aus der eigenen Jugend auf', 'KI-Vereine verkaufen ihren vorletzten Torwart nicht mehr an andere KI-Vereine', 'Ist am Saisonende kein Torwart mehr bei dir unter Vertrag, wird ein vereinsloser Torwart als Notlösung für ein Jahr verpflichtet'],
+    behoben: ['Untermenüs verschwanden, sobald man innerhalb einer Seite einen Reiter anklickte – z. B. unter Finanzen → Stadion, Design, Liga, Pokale, Kader, Analyse, Medien, Editor, Fußballwelt und Kalender', 'Nach einigen Saisons standen KI-Vereine (sogar Liverpool oder Juventus) ohne einen einzigen Torwart da – ein Feldspieler musste ins Tor'],
+    geplant: [] },
   { version: '12.0.6', date: '02.12.2026', title: 'Neuer Dreh-Bildschirm',
     neu: ['„Bitte Handy drehen“ im neuen Look: Flutlicht-Stadion bei Nacht mit Rasen in Perspektive, Fans und Blitzlichtern, FM2027-Logo und einem animierten Handy, das sich mit Mini-Spielfeld und rollendem Ball ins Querformat dreht'],
     verbessert: [], behoben: [], geplant: [] },
