@@ -80,6 +80,9 @@ private:
 	TObjectPtr<ACameraActor> Cam;
 	UPROPERTY()
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Crowd;
+	UPROPERTY()
+	TObjectPtr<class ASkyLight> SkyL;
+	int32 SkyRecaptures = 0;
 
 	std::unique_ptr<fm27::MatchSim> Sim;
 	fm27::MatchSetup Setup;

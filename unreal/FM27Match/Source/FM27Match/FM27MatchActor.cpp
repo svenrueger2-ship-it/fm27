@@ -26,6 +26,9 @@
 #include "UObject/ConstructorHelpers.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
+#include "UnrealClient.h"
+#include "UObject/UObjectIterator.h"
+#include "Camera/PlayerCameraManager.h"
 
 static const TCHAR* CamNames[] = { TEXT("TV-Kamera"), TEXT("Weit"), TEXT("Hinter dem Tor"), TEXT("Vogelperspektive") };
 
@@ -96,7 +99,7 @@ void AFM27MatchActor::BeginPlay()
 			Players.Add(P);
 		}
 	BallMesh = Box(MeshSphere, FVector(0, 0, 11), FVector(22, 22, 22), FLinearColor(0.95f, 0.95f, 0.95f), true);
-	Cam = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FVector(0, -6400, 2100), FRotator(-18, 90, 0));
+	Cam = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FVector(0, -4000, 1500), FRotator(-18, 90, 0));
 	if (Cam)
 	{
 		Cam->GetCameraComponent()->SetConstraintAspectRatio(false);
@@ -226,7 +229,7 @@ void AFM27MatchActor::BuildStands()
 
 	FRandomStream Rnd(9);
 	struct FStand { FVector Centre; float Len; float Yaw; };
-	const FStand Stands[] = { { FVector(0, -4300, 0), 12200, 0 }, { FVector(0, 4300, 0), 12200, 180 }, { FVector(-6150, 0, 0), 8400, 90 }, { FVector(6150, 0, 0), 8400, -90 } };
+	const FStand Stands[] = { { FVector(0, -4300, 0), 12200, 0 }, { FVector(0, 4300, 0), 12200, 180 }, { FVector(-6150, 0, 0), 8400, -90 }, { FVector(6150, 0, 0), 8400, 90 } }; // yaw so that local -Y points away from the pitch (was flipped: end stands stood in the penalty areas)
 	const int Rows = 22; const float RowH = 55.f, RowD = 85.f;
 	for (int SI = 0; SI < 4; SI++)
 	{
@@ -276,14 +279,26 @@ void AFM27MatchActor::BuildLights()
 		L->SetIntensity(bNight ? 2.5f : 8.f); L->SetLightColor(bNight ? FLinearColor(0.75f, 0.82f, 1.f) : FLinearColor(1.f, 0.93f, 0.82f));
 		L->SetAtmosphereSunLight(true); L->SetCastShadows(true);
 	}
-	if (ASkyLight* Sky = W->SpawnActor<ASkyLight>())
+	// shadow-free fill light from above: keeps roof shadows readable even when the sky capture gives no ambient light
+	if (ADirectionalLight* Fill = W->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-75.f, 145.f, 0)))
 	{
-		USkyLightComponent* L = Sky->GetLightComponent();
-		L->SetMobility(EComponentMobility::Movable); L->bRealTimeCapture = true; L->SetIntensity(bNight ? 0.6f : 1.f); L->RecaptureSky();
+		UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(Fill->GetLightComponent());
+		L->SetMobility(EComponentMobility::Movable);
+		L->SetIntensity(bNight ? 0.9f : 2.2f); L->SetLightColor(FLinearColor(0.72f, 0.8f, 1.f));
+		L->SetCastShadows(false); L->SetAtmosphereSunLight(false); L->SetSpecularScale(0.2f);
 	}
+	// atmosphere first, so the real-time sky capture has something to capture (otherwise shadows go pitch black)
 	if (AActor* Atmos = W->SpawnActor<AActor>())
 	{
 		USkyAtmosphereComponent* A = NewObject<USkyAtmosphereComponent>(Atmos); A->RegisterComponent(); Atmos->SetRootComponent(A);
+	}
+	if (ASkyLight* Sky = W->SpawnActor<ASkyLight>())
+	{
+		USkyLightComponent* L = Sky->GetLightComponent();
+		L->SetMobility(EComponentMobility::Movable); L->bRealTimeCapture = true;
+		L->bLowerHemisphereIsBlack = false; L->SetLowerHemisphereColor(FLinearColor(0.05f, 0.12f, 0.05f));
+		L->SetIntensity(bNight ? 1.4f : 1.6f); L->RecaptureSky();
+		SkyL = Sky;
 	}
 	if (AExponentialHeightFog* Fog = W->SpawnActor<AExponentialHeightFog>())
 	{
@@ -295,7 +310,15 @@ void AFM27MatchActor::BuildLights()
 		PP->bUnbound = true;
 		PP->Settings.bOverride_BloomIntensity = true; PP->Settings.BloomIntensity = 0.55f;
 		PP->Settings.bOverride_VignetteIntensity = true; PP->Settings.VignetteIntensity = 0.35f;
-		PP->Settings.bOverride_AutoExposureBias = true; PP->Settings.AutoExposureBias = bNight ? 0.6f : 0.f;
+		PP->Settings.bOverride_AutoExposureBias = true; PP->Settings.AutoExposureBias = bNight ? 0.2f : -0.6f;
+		PP->Settings.bOverride_AutoExposureSpeedUp = true; PP->Settings.AutoExposureSpeedUp = 1.f;
+		PP->Settings.bOverride_AutoExposureSpeedDown = true; PP->Settings.AutoExposureSpeedDown = 1.f;
+		// TV broadcast look: a bit more contrast, slightly calmer greens, soft AO, no motion smear
+		PP->Settings.bOverride_ColorContrast = true; PP->Settings.ColorContrast = FVector4(1.08f, 1.08f, 1.08f, 1.f);
+		PP->Settings.bOverride_ColorSaturation = true; PP->Settings.ColorSaturation = FVector4(0.92f, 0.92f, 0.92f, 1.f);
+		PP->Settings.bOverride_AmbientOcclusionIntensity = true; PP->Settings.AmbientOcclusionIntensity = 0.6f;
+		PP->Settings.bOverride_MotionBlurAmount = true; PP->Settings.MotionBlurAmount = 0.f;
+		PP->Settings.bOverride_SceneFringeIntensity = true; PP->Settings.SceneFringeIntensity = 0.f;
 	}
 	// floodlight masts with real spot lights aimed at the pitch
 	const FLinearColor Mast(0.2f, 0.2f, 0.22f);
@@ -314,9 +337,56 @@ void AFM27MatchActor::BuildLights()
 }
 
 // ======================================================================= loop
+#if !UE_BUILD_SHIPPING
+// diagnostics: which primitives cover the column at x=-4700 (west end) and at x=0 (centre)?
+static void DiagPrimsIn(UWorld* World)
+{
+	for (TObjectIterator<UPrimitiveComponent> It; It; ++It)
+	{
+		UPrimitiveComponent* P = *It;
+		if (!P || P->GetWorld() != World || !P->IsRegistered()) continue;
+		const FBox B = P->Bounds.GetBox();
+		const bool bWest = B.Min.X <= -4700 && B.Max.X >= -4700 && B.Min.Y <= 0 && B.Max.Y >= 0;
+		const bool bMid = B.Min.X <= 0 && B.Max.X >= 0 && B.Min.Y <= 0 && B.Max.Y >= 0;
+		if (!bWest && !bMid) continue;
+		UStaticMeshComponent* SM = Cast<UStaticMeshComponent>(P);
+		UE_LOG(LogTemp, Warning, TEXT("FM27PRIM %s %s owner=%s cls=%s mesh=%s loc=%s scale=%s box=%s vis=%d"), bWest ? TEXT("WEST") : TEXT("MID"), *P->GetName(),
+			P->GetOwner() ? *P->GetOwner()->GetName() : TEXT("-"), *P->GetClass()->GetName(), SM && SM->GetStaticMesh() ? *SM->GetStaticMesh()->GetName() : TEXT("-"),
+			*P->GetComponentLocation().ToString(), *P->GetComponentScale().ToString(), *B.ToString(), P->IsVisible() ? 1 : 0);
+	}
+}
+#define DiagPrims() DiagPrimsIn(GetWorld())
+#endif
 void AFM27MatchActor::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	// recapture the sky once the atmosphere is rendering (first frames capture an empty sky)
+	if (SkyL && SkyRecaptures < 2 && GetWorld()->GetTimeSeconds() > (SkyRecaptures == 0 ? 0.5f : 3.f))
+	{
+		SkyL->GetLightComponent()->RecaptureSky(); SkyRecaptures++;
+	}
+#if !UE_BUILD_SHIPPING
+	{	// diagnostics (development builds only): -autoshot writes a log line and screenshots after 4 and 12 seconds
+		static int32 DiagStep = 0;
+		const double T = GetWorld()->GetTimeSeconds();
+		int32 ForceCam = -1;
+		if (DiagStep == 0 && FParse::Value(FCommandLine::Get(), TEXT("diagcam="), ForceCam)) CamMode = ForceCam;
+		if (FParse::Param(FCommandLine::Get(), TEXT("autoshot")) && ((DiagStep == 0 && T > 4.0) || (DiagStep == 1 && T > 12.0)))
+		{
+			DiagStep++;
+			APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+			AActor* VT = PC ? PC->GetViewTarget() : nullptr;
+			FVector CamLoc; FRotator CamRot; if (PC && PC->PlayerCameraManager) { CamLoc = PC->PlayerCameraManager->GetCameraLocation(); CamRot = PC->PlayerCameraManager->GetCameraRotation(); }
+			TArray<UPrimitiveComponent*> Prims; GetComponents<UPrimitiveComponent>(Prims);
+			int32 Registered = 0, Visible = 0; for (UPrimitiveComponent* P : Prims) { if (P->IsRegistered()) Registered++; if (P->IsVisible()) Visible++; }
+			UE_LOG(LogTemp, Warning, TEXT("FM27DIAG t=%.1f PC=%s ViewTarget=%s Cam=%s CamLoc=%s CamRot=%s Prims=%d Registered=%d Visible=%d Players=%d MeshCube=%s Mat=%s"),
+				T, PC ? *PC->GetName() : TEXT("null"), VT ? *VT->GetName() : TEXT("null"), Cam ? *Cam->GetActorLocation().ToString() : TEXT("null"),
+				*CamLoc.ToString(), *CamRot.ToString(), Prims.Num(), Registered, Visible, Players.Num(), MeshCube ? *MeshCube->GetPathName() : TEXT("null"), BaseMaterial ? *BaseMaterial->GetPathName() : TEXT("null"));
+			if (DiagStep == 1) DiagPrims();
+			FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("fm27diag_%d.png"), DiagStep), false, false);
+		}
+	}
+#endif
 	if (!Sim) return;
 	const float Dt = FMath::Min(DeltaSeconds, 0.1f);
 	if (PlayingClip < 0 && QueuedClip >= 0) { ReplayDelay -= Dt; if (ReplayDelay <= 0.f) { const int32 Q = QueuedClip; QueuedClip = -1; StartReplay(Q); } }
@@ -384,10 +454,11 @@ void AFM27MatchActor::UpdateCamera(const FVector& Ball, const FVector& BallVel, 
 		const int Dir = Sim->ball.owner ? Sim->Dir(Sim->ball.owner->side) : 1;
 		switch (CamMode)
 		{
-		case 1: Pos = FVector(Target.X * 0.55f, -7800.f, 3400.f); Fov = 36.f; break;
+		// cameras stay in front of the stand roofs (roof front edge at |Y| = 4100, ~Z 2000)
+		case 1: Pos = FVector(Target.X * 0.55f, -3950.f, 2300.f); Fov = 40.f; break;
 		case 2: Pos = FVector(Target.X - Dir * 2400.f, Target.Y * 0.6f, 1100.f); Fov = 46.f; break;
 		case 3: Pos = FVector(Target.X, Target.Y - 2200.f, 7200.f); Fov = 42.f; break;
-		default: Pos = FVector(Target.X * 0.82f, -6400.f, 2100.f); Fov = 24.f + FMath::Abs(Target.X) * 0.0006f; break;
+		default: Pos = FVector(Target.X * 0.82f, -4000.f, 1750.f); Fov = 46.f + FMath::Abs(Target.X) * 0.0006f; break;
 		}
 	}
 	CamLook = FMath::VInterpTo(CamLook, Target, Dt, bClose ? 4.f : 2.6f);
@@ -431,7 +502,7 @@ void AFM27MatchActor::OnSimEvent(const fm27::MatchEvent& E)
 	else if (E.type == "shot") Cheer = FMath::Max(Cheer, 0.25f);
 	else if (E.type == "clip" && E.text == "goal" && bReplays && E.assist >= 0) { QueuedClip = E.assist; ReplayDelay = 1.6f; }
 	else if (E.type == "formation" || E.type == "sub") Line = FString::Printf(TEXT("%d'  %s"), E.minute, *FM27Json::Str(E.text));
-	if (!Line.IsEmpty()) { Feed.Insert({ Line, GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f, bGoal }, 0); if (Feed.Num() > 5) Feed.SetNum(5); }
+	if (!Line.IsEmpty()) { Feed.Insert({ Line, GetWorld() ? (float)GetWorld()->GetTimeSeconds() : 0.f, bGoal }, 0); if (Feed.Num() > 5) Feed.SetNum(5); }
 }
 
 FString AFM27MatchActor::NameOf(int32 Id) const
@@ -539,14 +610,14 @@ void AFM27MatchActor::CyclePressing()
 {
 	if (!Sim || UserSide < 0) return;
 	PressIdx = (PressIdx + 1) % 3; Sim->SetPressing(UserSide, GPress[PressIdx]);
-	Feed.Insert({ FString::Printf(TEXT("Pressing: %s"), GPressName[PressIdx]), GetWorld()->GetTimeSeconds(), false }, 0); if (Feed.Num() > 5) Feed.SetNum(5);
+	Feed.Insert({ FString::Printf(TEXT("Pressing: %s"), GPressName[PressIdx]), (float)GetWorld()->GetTimeSeconds(), false }, 0); if (Feed.Num() > 5) Feed.SetNum(5);
 }
 
 void AFM27MatchActor::ToggleSubMenu()
 {
 	if (!Sim || UserSide < 0 || Sim->finished || PlayingClip >= 0) return;
 	if (bSubMenu) { MenuBack(); return; }
-	if (SubsUsed >= 5) { Feed.Insert({ TEXT("Alle 5 Wechsel aufgebraucht"), GetWorld()->GetTimeSeconds(), false }, 0); if (Feed.Num() > 5) Feed.SetNum(5); return; }
+	if (SubsUsed >= 5) { Feed.Insert({ TEXT("Alle 5 Wechsel aufgebraucht"), (float)GetWorld()->GetTimeSeconds(), false }, 0); if (Feed.Num() > 5) Feed.SetNum(5); return; }
 	bSubMenu = true; MenuStage = 0; MenuIndex = 0; OutSlot = -1; bPausedBeforeMenu = bPaused; bPaused = true;
 }
 
