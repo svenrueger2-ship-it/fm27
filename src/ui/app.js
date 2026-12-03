@@ -180,7 +180,22 @@ export class App {
     const fn = SCREENS[this.screen] || dashboardScreen;
     this.cleanup = fn(this, r.querySelector('#content'), this.params) || null;
     const sub = subnavHtml(this.screen, w);
-    if (sub) { const pg = r.querySelector('#content .page') || r.querySelector('#content'); pg.insertAdjacentHTML('afterbegin', sub); pg.querySelectorAll('.subnav [data-nav]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.nav))); }
+    if (sub) {
+      // v12.0.7: many screens redraw themselves (internal tabs, filters) and wiped the sub menu – it is put back
+      // whenever it disappears from the screen
+      const content = r.querySelector('#content');
+      const addSub = () => {
+        if (content.querySelector('.subnav')) return;
+        const pg = content.querySelector('.page') || content;
+        pg.insertAdjacentHTML('afterbegin', sub);
+        pg.querySelectorAll('.subnav [data-nav]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.nav)));
+      };
+      addSub();
+      const mo = new MutationObserver(addSub);
+      mo.observe(content, { childList: true, subtree: true });
+      const prev = this.cleanup;
+      this.cleanup = () => { mo.disconnect(); prev?.(); };
+    }
     mobileFit(this, r.querySelector('#content'));
   }
 
