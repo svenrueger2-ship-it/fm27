@@ -108,7 +108,7 @@ function newsHtml() {
     ${ex ? `${cur.verbessert?.length ? `<h4>Verbessert</h4><ul class="notes">${cur.verbessert.map(noteLi).join('')}</ul>` : ''}${cur.behoben?.length ? `<h4>Behoben</h4><ul class="notes">${cur.behoben.map(noteLi).join('')}</ul>` : ''}` : ''}
     <button class="link" data-exp="${esc(cur.version)}">${ex ? 'Weniger anzeigen' : `Alle ${cur.neu.length + (cur.verbessert?.length || 0) + (cur.behoben?.length || 0)} Änderungen anzeigen`}</button></div></article>
     <h4 class="sec">Frühere Updates</h4>
-    ${older.slice(0, 10).map((v) => `<details class="old"><summary><span class="ov">${esc(v.version)}</span><span class="ot" data-noi18n>${esc(v.title.replace(/^Version [\d.]+ – /, ''))}</span><span class="od">${v.neu.length} neu</span></summary><ul class="notes" data-noi18n>${v.neu.map(noteLi).join('')}</ul></details>`).join('')}`;
+    ${older.slice(0, 10).map((v) => `<details class="old"><summary><span class="ov">${esc(v.version)}</span><span class="ot" data-noi18n>${esc(v.title.replace(/^Version [\d.]+ – /, ''))}</span><span class="od">${(() => { const n = v.neu.length + (v.verbessert || []).length + (v.behoben || []).length; return `${n} ${n === 1 ? 'Änderung' : 'Änderungen'}`; })()}</span></summary><ul class="notes" data-noi18n>${v.neu.map(noteLi).join('')}</ul></details>`).join('')}`;
 }
 function savesHtml() {
   if (!state.saves.length) return `<div class="empty-state"><div class="es-ico">💾</div><p>Noch keine Spielstände.</p><small>Sie erscheinen hier, sobald du im Spiel speicherst.</small></div>`;

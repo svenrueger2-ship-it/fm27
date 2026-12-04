@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '12.0.9', date: '04.12.2026', title: 'Bugfix-Update',
+    neu: [],
+    verbessert: ['Launcher: Frühere Updates zeigen die Zahl aller Änderungen statt nur der neuen Funktionen (vorher stand bei Bugfix-Updates „0 neu“)'],
+    behoben: ['Vereinspolitik: Der Button „Außerordentliche Versammlung jetzt“ ragte auf dem Handy über den Bildschirmrand – lange Buttons in Aktionsleisten brechen jetzt um'],
+    geplant: [] },
   { version: '12.0.8', date: '04.12.2026', title: 'Alpha-Patch: Unreal Engine 5',
     neu: [],
     verbessert: ['Unreal-3D (Alpha): Die TV-Kamera steht jetzt vor dem Tribünendach und zeigt mehr vom Stadion – Spielfeld, Spieler und Ball sind zu sehen', 'Unreal-3D (Alpha): Weichere Schatten durch funktionierendes Himmelslicht, ruhigere Belichtung, mehr Kontrast im TV-Look, keine Bewegungsunschärfe', 'Unreal-3D (Alpha): Weite Kamera [C] ebenfalls vor das Dach versetzt', 'Unreal-Client lässt sich jetzt auch mit Unreal Engine 5.6 bis 5.8 bauen'],
