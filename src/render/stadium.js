@@ -18,9 +18,24 @@ function grassTexture(quality, pattern = 'streifen') {
   for (let i = 0; i < stripes; i++) {
     for (let j = 0; j < (pattern === 'karo' ? 12 : 1); j++) {
       const light = pattern === 'karo' ? (i + j) % 2 : i % 2;
-      g.fillStyle = light ? '#478a3a' : '#3a7631';
-      const rh = pattern === 'karo' ? h / 12 : h;
-      g.fillRect((i * w) / stripes, j * rh, w / stripes + 1, rh + 1);
+      const rh = pattern === 'karo' ? h / 12 : h, x0 = (i * w) / stripes, sw = w / stripes;
+      // v13.0: mown stripes catch the light – a soft sheen across each stripe instead of a flat colour
+      const gr = g.createLinearGradient(x0, 0, x0 + sw, 0);
+      if (light) { gr.addColorStop(0, '#428438'); gr.addColorStop(0.5, '#4a8f3d'); gr.addColorStop(1, '#428438'); }
+      else { gr.addColorStop(0, '#3c7833'); gr.addColorStop(0.5, '#367030'); gr.addColorStop(1, '#3c7833'); }
+      g.fillStyle = gr;
+      g.fillRect(x0, j * rh, sw + 1, rh + 1);
+    }
+  }
+  // v13.0: natural turf – large soft patches of lighter / darker / drier grass break up the perfect pattern
+  if (quality !== 'niedrig') {
+    for (let k = 0; k < 70; k++) {
+      const x = Math.random() * w, y = Math.random() * h, r = (0.03 + Math.random() * 0.09) * w;
+      const tone = Math.random();
+      const col = tone < 0.45 ? '20,60,15' : tone < 0.8 ? '120,170,80' : '150,150,70';
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(${col},${0.05 + Math.random() * 0.05})`); gr.addColorStop(1, `rgba(${col},0)`);
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
   }
   // wear: goal mouths, centre circle and the penalty spots get lighter & browner

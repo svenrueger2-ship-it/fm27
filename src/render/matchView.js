@@ -6,6 +6,24 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+
+// v13.0 TV broadcast grade: gentle S-curve contrast, slightly richer greens and a soft vignette (after tone mapping)
+const BroadcastGrade = {
+  uniforms: { tDiffuse: { value: null }, vignette: { value: 0.22 }, contrast: { value: 1.06 }, sat: { value: 1.05 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float vignette; uniform float contrast; uniform float sat; varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec3 col = c.rgb;
+      col = (col - 0.5) * contrast + 0.5;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, sat);
+      vec2 d = vUv - 0.5; d.x *= 1.25;
+      col *= 1.0 - vignette * smoothstep(0.35, 0.95, length(d) * 1.35);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+    }`,
+};
 import { drawChoreo } from '../manager/derby.js';
 import { crestImage } from './crestImages.js';
 import { buildStadium, setupLights, createBall, createRain, createSnow, createPyro } from './stadium.js';
@@ -72,6 +90,7 @@ export class MatchView {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), lights.params.bloom * (quality === 'mittel' ? 0.8 : 1), 0.55, 0.82);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass());
+      this.composer.addPass(new ShaderPass(BroadcastGrade)); // v13.0
     }
 
     const ball = createBall(quality);
