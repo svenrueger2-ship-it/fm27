@@ -54,12 +54,20 @@ export function autoLineup(club, players, formationName = club.tactic.formation)
   const xi = new Array(slots.length).fill(null);
   // fill GK first, then by scarcity
   const order = slots.map((s, i) => i).sort((a, b) => (slots[a][0] === 'TW' ? -1 : slots[b][0] === 'TW' ? 1 : 0));
+  // v13.0 performance: each player's score per position is computed once per call (formations repeat
+  // positions, e.g. two IV / two ST) – same scores and the same pick order as before, so identical lineups
+  const fit = pool.map((p) => 0.85 + 0.15 * (p.fitness / 100));
+  const scores = new Map();
   for (const i of order) {
     const pos = slots[i][0];
+    let sc = scores.get(pos);
+    if (!sc) { sc = new Array(pool.length); scores.set(pos, sc); }
     let best = null, bestScore = -1;
-    for (const p of pool) {
+    for (let k = 0; k < pool.length; k++) {
+      const p = pool[k];
       if (taken.has(p.id)) continue;
-      const s = effectiveRating(p, pos) * (0.85 + 0.15 * (p.fitness / 100));
+      let s = sc[k];
+      if (s === undefined) s = sc[k] = effectiveRating(p, pos) * fit[k];
       if (s > bestScore) { bestScore = s; best = p; }
     }
     if (best) { xi[i] = best.id; taken.add(best.id); }
