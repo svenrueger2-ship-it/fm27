@@ -203,6 +203,7 @@ export function resolveCupFixture(world, f, rng, live = null) {
     } else tie.winner = ga > gb ? tie.a : tie.b;
     if (!note) note = ' n. V.';
     last.extra = note.trim();
+    last.winner = tie.winner; // v13.0.1: calendar shows who went through
   } else tie.winner = ga > gb ? tie.a : tie.b;
   tie.agg = [ga, gb]; tie.note = note;
   const W = world.clubs[tie.winner], Lo = world.clubs[tie.winner === tie.a ? tie.b : tie.a];
