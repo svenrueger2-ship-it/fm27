@@ -1,3 +1,4 @@
+import { weeklyPartners, seasonPartners } from './partners.js';
 import { isHumanClub, forEachHuman, isHot } from './hotseat.js';
 import { weeklySkills, gainXp } from './progress.js';
 // Season logic: fixtures, tables, quick simulation of AI matches, week/season progression.
@@ -268,7 +269,7 @@ export function finishWeek(world, rng) {
   world.week++;
   world.day = 0; // calendar (v2.9): a new week starts on Monday
   for (const c of Object.values(world.clubs)) if (!isHumanClub(world, c.id)) c.lineup = null; // AI re-picks
-  forEachHuman(world, () => { weeklyStaff(world, rng); if (world.userClubId != null) { weeklyPlayers(world, rng); weeklyLoans(world); weeklyCareer(world, rng); weeklyBiz(world, rng); weeklyMedia(world, rng); weeklyKabine(world, rng); weeklySkills(world); checkAchievements(world); } });
+  forEachHuman(world, () => { weeklyStaff(world, rng); if (world.userClubId != null) { weeklyPlayers(world, rng); weeklyLoans(world); weeklyCareer(world, rng); weeklyBiz(world, rng); weeklyMedia(world, rng); weeklyKabine(world, rng); weeklyPartners(world, rng); weeklySkills(world); checkAchievements(world); } });
 }
 
 export function seasonLength(world) {
@@ -438,6 +439,7 @@ export function endSeason(world, rng) {
   }
   seasonTransfers(world, rng);
   aiKeepers(world, rng);
+  seasonPartners(world); // v13.0
   seasonCoaches(world, rng);
   // youth academy: U19 season, ageing and the new intake (they start in the U19, not in the pro squad)
   forEachHuman(world, (w, hi) => {

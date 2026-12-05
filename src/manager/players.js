@@ -1,6 +1,7 @@
 // Player relations (v0.9): personalities, one-to-one talks, promises that are tracked and can be
 // broken, the captaincy, players who ask for a talk or want to leave — and loans with reports,
 // buy options and buy obligations in both directions.
+import { partnerLoanOffers } from './partners.js';
 import { money } from '../core/fmt.js';
 import { clamp } from '../core/rng.js';
 import { taskEvent } from './progress.js';
@@ -143,7 +144,8 @@ export function loanOutOffers(world, id, rng) {
   // hosts where the player would actually play: his level must reach their starting XI
   const xiAvg = (c) => { const L = autoLineup(c, world.players); const v = L.xi.map((x) => world.players[x]?.ovr || 0); return v.reduce((a, b) => a + b, 0) / Math.max(1, v.length); };
   const scored = cands.filter((c) => p.ovr >= xiAvg(c) - 2).map((c) => ({ c, s: (squadNeeds(world, c).some((n) => compatible(n.pos, p.pos)) ? 2 : 0.3) + rng.next() })).sort((a, b) => b.s - a.s).slice(0, 3);
-  if (!scored.length) return { ok: false, msg: 'Kein Verein hat Interesse an einer Leihe.' };
+  const partnerOffers = partnerLoanOffers(world, me, p); // v13.0: partner clubs always offer a free loan
+  if (!scored.length && !partnerOffers.length) return { ok: false, msg: 'Kein Verein hat Interesse an einer Leihe.' };
   const offers = scored.map(({ c }, i) => {
     const share = clamp(Math.round((0.5 + c.rep / 200 + rng.range(-0.1, 0.15)) * 20) / 20, 0.5, 1);
     const fee = Math.round((p.value * rng.range(0.02, 0.06)) / 1e4) * 1e4;
@@ -151,7 +153,7 @@ export function loanOutOffers(world, id, rng) {
     const buy = Math.round((Math.max(p.value, askingPrice(world, p)) * (kind === 'obligation' ? 1.0 : 1.15)) / 1e5) * 1e5;
     return { club: c.id, share, fee, kind, buy: kind === 'none' ? null : buy, apps: kind === 'obligation' ? 15 : null };
   });
-  return { ok: true, offers };
+  return { ok: true, offers: [...partnerOffers, ...offers.filter((o) => !partnerOffers.some((x) => x.club === o.club))] };
 }
 const COMPAT = { TW: ['TW'], IV: ['IV'], LV: ['LV', 'LM'], RV: ['RV', 'RM'], DM: ['DM', 'ZM'], ZM: ['ZM', 'DM', 'OM'], OM: ['OM', 'ZM'], LA: ['LA', 'LM', 'RA'], RA: ['RA', 'RM', 'LA'], LM: ['LM', 'LA'], RM: ['RM', 'RA'], ST: ['ST'] };
 const compatible = (want, have) => (COMPAT[want] || [want]).includes(have);

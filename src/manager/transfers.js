@@ -56,6 +56,7 @@ export function askingPrice(world, p, ai = false) {
   if (r >= 0 && r < 3) f *= 1.35; else if (r >= 0 && r < 11) f *= 1.15; else f *= 0.9;
   if (club.budget < 0) f *= 0.85;
   if (world.transfer?.listed?.includes(p.id)) f *= 0.85;
+  if (!ai && club.partnerOf != null && club.partnerOf === world.userClubId) f *= 0.85; // v13.0: partner clubs sell cheaper (PARTNER_DISCOUNT)
   if (!ai && p.clubId !== world.userClubId) f *= 1 - 0.04 * skillRank(world, 'verhandlung');
   if (!ai && p.clubId !== world.userClubId && world.difficulty) f *= diff(world).price; // v5.2
   const v = Math.min(p.value * f, p.value * 1.6, 2.2e8); // v7.0.6: no fantasy fees – at most 1.6× value, never above €220m

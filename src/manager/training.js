@@ -62,6 +62,22 @@ export function ensureTraining(club) {
 
 function ageFactor(age) { return age <= 21 ? 1 : age <= 24 ? 0.75 : age <= 27 ? 0.4 : age <= 30 ? 0.15 : 0; }
 
+// v13.0 performance: the attribute pool depends only on the week mix / focus and the position – built once, not per player
+const POOLS = new WeakMap(), FOCUS_POOLS = new Map();
+function trainPool(pos, isGK, mix, focusName, w) {
+  if (isGK) return Object.keys(w);
+  let byPos;
+  if (mix) { byPos = POOLS.get(mix); if (!byPos) POOLS.set(mix, byPos = new Map()); }
+  else { byPos = FOCUS_POOLS.get(focusName); if (!byPos) FOCUS_POOLS.set(focusName, byPos = new Map()); }
+  let pool = byPos.get(pos);
+  if (!pool) {
+    const focus = mix ? Object.entries(mix.attrs).flatMap(([a, n]) => Array(n).fill(a)) : TRAINING_FOCUS[focusName]?.attrs;
+    pool = focus ? focus.concat(Object.keys(w)) : Object.keys(w);
+    byPos.set(pos, pool);
+  }
+  return pool;
+}
+
 // Returns list of attribute keys that improved (for the user's training report)
 export function trainPlayer(p, club, rng, youthBoost = 0) {
   const tr = club.training;
@@ -79,12 +95,12 @@ export function trainPlayer(p, club, rng, youthBoost = 0) {
   const mix = club._mix;
   if (mix) pts *= 0.35 + mix.dev * 0.85;
   if (club.mentorBoost?.[p.id]) pts *= club.mentorBoost[p.id];
+  if (p.loan?.out && club.partnerOf != null && club.partnerOf === p.loan.from) pts *= 1.25; // v13.0: partner clubs develop loanees faster (PARTNER_DEV)
   const gains = [];
   if (pts > 0.01 && p.ovr < p.pot) {
     const isGK = p.pos === 'TW';
     const w = POS_WEIGHTS[p.pos];
-    const focus = mix ? Object.entries(mix.attrs).flatMap(([a, n]) => Array(n).fill(a)) : TRAINING_FOCUS[tr.focus]?.attrs;
-    const pool = isGK ? Object.keys(w) : (focus ? focus.concat(Object.keys(w)) : Object.keys(w));
+    const pool = trainPool(p.pos, isGK, mix, tr.focus, w);
     const indiv = tr.individual?.[p.id];
     p.prog ||= {};
     let remaining = pts;
@@ -92,6 +108,7 @@ export function trainPlayer(p, club, rng, youthBoost = 0) {
     const total = pool.reduce((s, k) => s + (w[k] || 1), 0);
     for (const k of pool) p.prog[k] = (p.prog[k] || 0) + (remaining * (w[k] || 1)) / total;
     for (const k in p.prog) {
+      p.prog[k] = Math.round(p.prog[k] * 1e4) / 1e4; // v13.0: 4 decimals are plenty – long fractions bloated every save by ~0.8 MB
       while (p.prog[k] >= 1) {
         p.prog[k] -= 1;
         if (p.attrs[k] >= 99) { p.prog[k] = 0; break; }
