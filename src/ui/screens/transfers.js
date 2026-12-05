@@ -16,6 +16,7 @@ import { crest, esc, money, flag, pname, ratingClass, portrait, modal, toast, mo
 import { playerModal } from './manager.js';
 import { REGIONS, ensureNet, maxNetScouts, scoutMarket, hireNetScout, fireNetScout, sendScout } from '../../manager/scoutnet.js';
 import { demandPackage, pokerRound, applyPackage, agentOf, canPreContract, signPreContract } from '../../manager/agents.js';
+import { partnersOf, maxPartners, partnerCandidates, partnerFee, signPartner, endPartner, PARTNER_DEV, PARTNER_DISCOUNT } from '../../manager/partners.js';
 import { TALKS, talk, canTalk, setCaptain, ensureCaptain, leadership, traits, loanOutOffers, acceptLoanOut, loanedOut, loanedIn, loanReport } from '../../manager/players.js';
 
 const fmtRange = (e) => (e.exact ? `${e.ovr}` : `${e.ovrLo}–${e.ovrHi}`);
@@ -33,12 +34,12 @@ export function transfersScreen(app, el) {
       <div class="page-head"><h2>Transfers & Scouting</h2>
         <div class="row-actions"><span class="chip">${win.open ? `🔓 ${win.name} – noch ${win.closesIn} Woche(n)` : `🔒 ${win.name} – öffnet in ${win.opensIn} Woche(n)`}</span>
         <span class="chip">💶 Transferbudget ${money(transferAvail(club))}</span><span class="chip">📄 Gehälter ${money(wages)} / ${money(club.wageBudget)}</span></div></div>
-      <div class="tabs">${[['markt', '🔎 Transfermarkt'], ['swipe', '🃏 Swipe'], ['scouting', `🕵️ Scouting (${w.scouting.assignments.length}/${maxScouts(w)})`], ['angebote', `📨 Angebote${offers.length ? ` <b class="badge">${offers.length}</b>` : ''}`], ['kader', '📄 Verträge & Verkauf'], ['leihen', '🔁 Leihen'], ['historie', '🗂️ Transferhistorie']]
+      <div class="tabs">${[['markt', '🔎 Transfermarkt'], ['swipe', '🃏 Swipe'], ['scouting', `🕵️ Scouting (${w.scouting.assignments.length}/${maxScouts(w)})`], ['angebote', `📨 Angebote${offers.length ? ` <b class="badge">${offers.length}</b>` : ''}`], ['kader', '📄 Verträge & Verkauf'], ['leihen', '🔁 Leihen'], ['partner', '🤝 Partnervereine'], ['historie', '🗂️ Transferhistorie']]
         .map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'active' : ''}">${l}</button>`).join('')}</div>
       <div id="tab"></div></div>`;
     el.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.tab; draw(); }));
     const T = el.querySelector('#tab');
-    ({ markt, swipe, scouting, angebote, kader, leihen, historie })[S.tab](app, T, draw);
+    ({ markt, swipe, scouting, angebote, kader, leihen, partner, historie }[S.tab] || markt)(app, T, draw);
   };
   draw();
 }
@@ -318,7 +319,7 @@ function loanOutDialog(app, p, onChange) {
   const r = loanOutOffers(w, p.id, newRng(w));
   if (!r.ok) { toast(r.msg); return; }
   const m = modal(`<h3>🔁 Leihanfragen für ${esc(pname(p))}</h3><p class="muted">Leihe bis Saisonende. Alle vier Wochen gibt es Leihberichte, Einsätze beim Gastverein zählen für die Entwicklung.</p>
-    <div class="sim-opts">${r.offers.map((o, i) => { const c = w.clubs[o.club]; return `<button class="btn" data-o="${i}"><b>${crest(c, 20)} ${esc(c.name)}</b><small>Leihgebühr ${money(o.fee)} · übernimmt ${Math.round(o.share * 100)} % Gehalt${o.kind === 'option' ? ` · Kaufoption ${money(o.buy)}` : o.kind === 'obligation' ? ` · Kaufpflicht ab ${o.apps} Einsätzen: ${money(o.buy)}` : ' · ohne Option'}</small></button>`; }).join('')}</div>`);
+    <div class="sim-opts">${r.offers.map((o, i) => { const c = w.clubs[o.club]; return `<button class="btn" data-o="${i}"><b>${crest(c, 20)} ${esc(c.name)}${o.partner ? ' <span class="tag g">🤝 Partner · +25 % Entwicklung</span>' : ''}</b><small>Leihgebühr ${money(o.fee)} · übernimmt ${Math.round(o.share * 100)} % Gehalt${o.kind === 'option' ? ` · Kaufoption ${money(o.buy)}` : o.kind === 'obligation' ? ` · Kaufpflicht ab ${o.apps} Einsätzen: ${money(o.buy)}` : ' · ohne Option'}</small></button>`; }).join('')}</div>`);
   m.el.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { acceptLoanOut(w, p.id, r.offers[+b.dataset.o]); m.close(); toast(`${p.lastName} ist verliehen.`); app.autosave?.(); onChange?.(); }));
 }
 
@@ -330,6 +331,29 @@ function leihen(app, el, redraw) {
   el.innerHTML = `<div class="card table-wrap"><h3>➡️ Verliehene Spieler (${outs.length})</h3>${outs.length ? `<table class="tbl">${head}<tbody>${outs.map(row).join('')}</tbody></table>` : '<p class="muted">Keine Spieler verliehen. Im Spielerprofil eigener Spieler: „Verleihen“.</p>'}</div>
     <div class="card table-wrap"><h3>⬅️ Ausgeliehene Spieler (${ins.length})</h3>${ins.length ? `<table class="tbl">${head}<tbody>${ins.map(row).join('')}</tbody></table>` : '<p class="muted">Keine Leihspieler im Kader. Auf dem Transfermarkt: Spielerprofil → „Leihe anfragen“.</p>'}</div>`;
   el.querySelectorAll('tr[data-p]').forEach((tr) => (tr.onclick = () => playerModal(app, w.players[tr.dataset.p], { onChange: redraw })));
+}
+
+// ------------------------------------------------------------------ partner clubs (v13.0)
+function partner(app, el, redraw) {
+  const w = app.world, me = app.club;
+  const mine = partnersOf(me).map((x) => ({ x, c: w.clubs[x.id] })).filter((r) => r.c);
+  const full = mine.length >= maxPartners(me);
+  const cands = full ? [] : partnerCandidates(w, me);
+  const lg = (c) => w.leagues.find((l) => l.id === c.leagueId);
+  const loaned = (c) => (me.loanedOut || []).map((id) => w.players[id]).filter((p) => p?.loan?.to === c.id);
+  const tips = (me.partnerTips || []).map((t) => ({ t, p: w.players[t.id] })).filter((r) => r.p);
+  el.innerHTML = `<div class="card"><h3>🤝 Partnervereine (${mine.length}/${maxPartners(me)})</h3>
+      <p class="muted">Kooperiere mit kleineren Vereinen: Leihen dorthin sind kostenlos (volle Gehaltsübernahme), deine Talente entwickeln sich dort um ${Math.round((PARTNER_DEV - 1) * 100)} % schneller, alle vier Wochen gibt es einen Talent-Tipp und ihre Spieler kosten dich ${Math.round((1 - PARTNER_DISCOUNT) * 100)} % weniger. Die Gebühr wird pro Saison im Voraus bezahlt.</p>
+      ${mine.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Verein</th><th>Liga</th><th>Ruf</th><th>seit</th><th>Gebühr/Saison</th><th>Leihspieler</th><th></th></tr></thead><tbody>
+        ${mine.map(({ x, c }) => `<tr><td class="nm">${crest(c, 22)}<span>${esc(c.name)}</span></td><td>${esc(lg(c)?.name || '')}</td><td>${c.rep}</td><td>${x.since}</td><td>${money(partnerFee(w, me, c))}</td><td>${loaned(c).map((p) => `<span class="chip" data-p="${p.id}">${esc(p.lastName)}</span>`).join(' ') || '<small class="muted">–</small>'}</td><td><button class="btn sm ghost" data-end="${c.id}">Beenden</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted">Noch keine Partnervereine.</p>'}</div>
+    ${tips.length ? `<div class="card"><h3>💡 Talent-Tipps deiner Partner</h3><div class="pcard-grid">${tips.map(({ t, p }) => `<div class="mini-player" data-p="${p.id}">${portrait(p, w.clubs[p.clubId], 34)}<span>${esc(pname(p))}<br><small>${p.pos} · ${p.age} J. · ${esc(w.clubs[t.club]?.name || '')}</small></span></div>`).join('')}</div></div>` : ''}
+    ${full ? '' : `<div class="card table-wrap"><h3>Mögliche Partner</h3><table class="tbl"><thead><tr><th>Verein</th><th>Liga</th><th>Ruf</th><th>Jugend</th><th>Gebühr/Saison</th><th></th></tr></thead><tbody>
+      ${cands.map((c) => `<tr><td class="nm">${crest(c, 22)}<span>${esc(c.name)}</span></td><td>${esc(lg(c)?.name || '')}</td><td>${c.rep}</td><td>${'★'.repeat(c.facilities?.youth ?? 2)}</td><td>${money(partnerFee(w, me, c))}</td><td><button class="btn sm primary" data-sign="${c.id}">Partner werden</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Kein passender Verein gefunden.</td></tr>'}
+    </tbody></table></div>`}`;
+  el.querySelectorAll('[data-sign]').forEach((b) => (b.onclick = () => { const r = signPartner(w, me, +b.dataset.sign); toast(r.msg); if (r.ok) { app.autosave?.(); redraw(); } }));
+  el.querySelectorAll('[data-end]').forEach((b) => (b.onclick = () => { endPartner(w, me, +b.dataset.end); toast('Partnerschaft beendet.'); app.autosave?.(); redraw(); }));
+  el.querySelectorAll('[data-p]').forEach((d) => (d.onclick = () => playerModal(app, w.players[d.dataset.p], { onChange: redraw })));
 }
 
 // ------------------------------------------------------------------ scouting
