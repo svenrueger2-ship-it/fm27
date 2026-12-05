@@ -1,6 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
+  { version: '13.0.1', date: '05.12.2026', title: 'Bugfix: Kein Remis mehr im Pokal',
+    neu: ['Endet dein Pokalspiel im K.-o.-Modus unentschieden, siehst du jetzt direkt die Entscheidung: Verlängerung oder Elfmeterschießen mit Ergebnis und wer weiterkommt'],
+    verbessert: ['Im Kalender stehen bei Pokalspielen jetzt „n. V.“ bzw. „i. E.“ – und ob du weitergekommen bist'],
+    behoben: ['DFB-Pokal: Dein eigenes Pokalspiel wurde bei Gleichstand als „Unentschieden“ gemeldet und angezeigt, obwohl es im Pokal kein Remis gibt', 'Champions League, Europa League und Conference League: Dasselbe bei ausgeglichenem Gesamtergebnis nach dem Rückspiel bzw. im Finale (die Gruppenphase darf weiterhin Unentschieden haben)'],
+    geplant: [] },
   { version: '13.0.0', date: '05.12.2026', title: 'Großes Update: Partnervereine, neuer TV-Look & echte Daten',
     neu: ['Partnervereine (Transfers → 🤝 Partnervereine): Schließe Kooperationen mit kleineren Vereinen aus anderen Ligen – 2 Partner, ab Ruf 80 sogar 3', 'Leihen zu Partnervereinen sind kostenlos (volle Gehaltsübernahme) und deine Spieler entwickeln sich dort 25 % schneller', 'Partnervereine melden dir alle vier Wochen ihr größtes Talent (landet automatisch auf der Beobachtungsliste) und verkaufen dir Spieler 15 % günstiger', 'Die Partnerschaftsgebühr wird jede Saison verlängert – fehlt das Geld, endet die Kooperation'],
     verbessert: ['Neuer TV-Look im 3D-Spiel: Rasen mit Glanzstreifen und natürlichen Farbflecken, leichte Vignette und kräftigere Farben wie im Fernsehen', 'Spieltag-Berechnung schneller: Aufstellungs- und Trainingsberechnung zwischengespeichert, Spielstände etwas kleiner', 'Echte Geburtsdaten für deutlich mehr Spieler aus England, Spanien, Italien, Frankreich und Deutschland (Quelle: Wikidata) – gilt für neue Karrieren'],
