@@ -59,7 +59,7 @@ export function calendarScreen(app, el) {
       const isToday = date.toDateString() === today.toDateString(), past = date < today && !isToday;
       const evs = week >= 0 ? dayInfo(w, week, day) : [];
       const m = evs.find((e) => e.kind === 'league' || e.kind === 'cup');
-      const res = m && m.m.hg != null ? (() => { const gf = m.home ? m.m.hg : m.m.ag, ga = m.home ? m.m.ag : m.m.hg; return `<b class="cd-res ${gf > ga ? 'w' : gf < ga ? 'l' : 'd'}">${gf}:${ga}</b>`; })() : '';
+      const res = m && m.m.hg != null ? (() => { const gf = m.home ? m.m.hg : m.m.ag, ga = m.home ? m.m.ag : m.m.hg; const mine = m.m.winner != null ? (m.m.winner === w.userClubId ? 'w' : 'l') : null; return `<b class="cd-res ${mine || (gf > ga ? 'w' : gf < ga ? 'l' : 'd')}">${gf}:${ga}${m.m.extra ? `<small> ${esc(m.m.extra)}</small>` : ''}</b>`; })() : '';
       const tr = week === w.week && !m && day < 6 && day > w.day ? trainingOfDay(w, day) : null;
       cells.push(`<div class="cd ${isToday ? 'today' : ''} ${past ? 'past' : ''} ${m ? `has-${m.kind}` : ''}"><span class="cd-n">${d}</span>
         ${m ? `<div class="cd-m">${crest(m.opp, 26)}<small>${m.home ? 'H' : 'A'}${m.kind === 'cup' ? ' · 🏆' : ''}</small>${res}</div>` : ''}

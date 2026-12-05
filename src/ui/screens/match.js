@@ -793,12 +793,17 @@ export async function commitResult(app, { r, H, A, friendly, record, wm, scene, 
   const me = w.clubs[w.userClubId];
   const myG = me.id === H.id ? r.hg : r.ag, opG = me.id === H.id ? r.ag : r.hg;
   const opp = me.id === H.id ? A : H;
-  w.news.unshift({ season: w.season, week: w.week + 1, text: `${myG > opG ? 'Sieg' : myG < opG ? 'Niederlage' : 'Unentschieden'} gegen ${opp.name}: ${r.hg}:${r.ag}.` });
+  // v13.0.1: a level cup knock-out game is not a draw – extra time / penalties decide it (news comes from resolveCupFixture)
+  const koTie = m.cup && !m.group ? cupById(w, m.cup)?.rounds[m.round]?.ties?.find((t) => t.fixtures.includes(m)) : null;
+  const koCup = !!koTie && koTie.fixtures[koTie.fixtures.length - 1] === m; // single game or second leg
+  const level = koCup && koTie.fixtures.every((x) => x === m || x.hg != null) && (() => { let a = 0, b = 0; for (const x of koTie.fixtures) { const hg = x === m ? r.hg : x.hg, ag = x === m ? r.ag : x.ag; if (x.h === koTie.a) { a += hg; b += ag; } else { a += ag; b += hg; } } return a === b; })();
+  if (!level) w.news.unshift({ season: w.season, week: w.week + 1, text: `${myG > opG ? 'Sieg' : myG < opG ? 'Niederlage' : 'Unentschieden'} gegen ${opp.name}: ${r.hg}:${r.ag}.` });
   for (const e of r.events) if (e.type === 'injury' && e.weeks >= 1 && me.squad.includes(e.player)) w.news.unshift({ season: w.season, week: w.week + 1, text: `${w.players[e.player].lastName} fällt verletzt ca. ${e.weeks} Woche(n) aus.` });
   w.news = w.news.slice(0, 40);
   if (m.cup) {
     // cup game played – the league match of this week is still to come
     resolveCupFixture(w, m, rng);
+    if (koCup && m.extra) await cupDecider(w, m, H, A);
     if (!userFixture(w) && !userCupFixture(w)) { await endWeek(app, 'home'); return; }
     await app.autosave();
     w.day = Math.max(w.day || 0, 3);
@@ -807,6 +812,21 @@ export async function commitResult(app, { r, H, A, friendly, record, wm, scene, 
     return;
   }
   await endWeek(app, 'calendar');
+}
+
+/** v13.0.1: shows how a level cup tie was decided (extra time / penalty shoot-out). */
+function cupDecider(w, m, H, A) {
+  const tie = cupById(w, m.cup)?.rounds[m.round]?.ties?.find((t) => t.fixtures.includes(m));
+  if (!tie || tie.winner == null) return Promise.resolve();
+  const pens = !!m.pens, win = w.clubs[tie.winner];
+  const score = pens ? `${m.pens[0]} : ${m.pens[1]}` : `${tie.agg[0]} : ${tie.agg[1]}`;
+  const head = pens ? '🥅 Elfmeterschießen' : '⏱️ Verlängerung';
+  const two = tie.fixtures.length > 1;
+  const after = two ? `Hin- und Rückspiel sind ausgeglichen (${m.hg}:${m.ag} im Rückspiel)` : `Nach ${m.hg}:${m.ag} in 90 Minuten`;
+  const sub = pens ? `${after} – die Verlängerung bringt keine Entscheidung, es geht ins Elfmeterschießen.` : `${after} – die Entscheidung fällt in der Verlängerung.`;
+  const scoreLine = pens ? `${esc(H.short)} <b style="font-size:2rem">${score}</b> ${esc(A.short)}` : `<b style="font-size:2rem">${esc(w.clubs[tie.a].short)} ${score} ${esc(w.clubs[tie.b].short)}</b>`;
+  const mine = tie.winner === w.userClubId;
+  return new Promise((ok) => { const md = modal(`<div class="confirm-club"><div style="font-size:3rem">${pens ? '🥅' : '⏱️'}</div><h3>${head}</h3><p class="muted">${sub}</p><p>${scoreLine}</p><p><b>${esc(win.name)}</b> ${mine ? 'ist eine Runde weiter! 🎉' : 'ist weiter – für dich ist der Pokal vorbei.'}</p><button class="btn primary" id="ok">Weiter</button></div>`, { onClose: ok }); md.el.querySelector('#ok').onclick = () => md.close(); });
 }
 
 // ------------------------------------------------------------------ v4.0 team talk
