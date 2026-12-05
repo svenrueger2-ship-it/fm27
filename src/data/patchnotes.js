@@ -1,11 +1,11 @@
 // BAKUSA PATCHNOTES – local data file, bundled into the game (works offline).
 // Newest version first. Shown in the right sidebar of the start screen.
 export const PATCHNOTES = [
-  { version: '12.0.9', date: '04.12.2026', title: 'Bugfix-Update',
-    neu: [],
-    verbessert: ['Launcher: Frühere Updates zeigen die Zahl aller Änderungen statt nur der neuen Funktionen (vorher stand bei Bugfix-Updates „0 neu“)'],
-    behoben: ['Vereinspolitik: Der Button „Außerordentliche Versammlung jetzt“ ragte auf dem Handy über den Bildschirmrand – lange Buttons in Aktionsleisten brechen jetzt um'],
-    geplant: [] },
+  { version: '13.0.0', date: '05.12.2026', title: 'Großes Update: Partnervereine, neuer TV-Look & echte Daten',
+    neu: ['Partnervereine (Transfers → 🤝 Partnervereine): Schließe Kooperationen mit kleineren Vereinen aus anderen Ligen – 2 Partner, ab Ruf 80 sogar 3', 'Leihen zu Partnervereinen sind kostenlos (volle Gehaltsübernahme) und deine Spieler entwickeln sich dort 25 % schneller', 'Partnervereine melden dir alle vier Wochen ihr größtes Talent (landet automatisch auf der Beobachtungsliste) und verkaufen dir Spieler 15 % günstiger', 'Die Partnerschaftsgebühr wird jede Saison verlängert – fehlt das Geld, endet die Kooperation'],
+    verbessert: ['Neuer TV-Look im 3D-Spiel: Rasen mit Glanzstreifen und natürlichen Farbflecken, leichte Vignette und kräftigere Farben wie im Fernsehen', 'Spieltag-Berechnung schneller: Aufstellungs- und Trainingsberechnung zwischengespeichert, Spielstände etwas kleiner', 'Echte Geburtsdaten für deutlich mehr Spieler aus England, Spanien, Italien, Frankreich und Deutschland (Quelle: Wikidata) – gilt für neue Karrieren'],
+    behoben: ['Großer Bug-Check: alle Menüs, Reiter und Spielansichten durchgeklickt und geprüft'],
+    geplant: ['Unreal-3D bleibt Alpha und wird weiter ausgebaut'] },
   { version: '12.0.8', date: '04.12.2026', title: 'Alpha-Patch: Unreal Engine 5',
     neu: [],
     verbessert: ['Unreal-3D (Alpha): Die TV-Kamera steht jetzt vor dem Tribünendach und zeigt mehr vom Stadion – Spielfeld, Spieler und Ball sind zu sehen', 'Unreal-3D (Alpha): Weichere Schatten durch funktionierendes Himmelslicht, ruhigere Belichtung, mehr Kontrast im TV-Look, keine Bewegungsunschärfe', 'Unreal-3D (Alpha): Weite Kamera [C] ebenfalls vor das Dach versetzt', 'Unreal-Client lässt sich jetzt auch mit Unreal Engine 5.6 bis 5.8 bauen'],
